@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+:root {
+  --be-rojo: #E30613;
+  --be-rojo-hover: #BC0510;
+  --be-amarillo: #FDB71A;
+  --be-negro: #000000;
+  --be-gris-7: #878A8F;
+  --be-gris-3: #C7C9C8;
+  --blanco: #FFFFFF;
+  --sup-1: #121214;
+  --sup-2: #1C1C20;
+  --linea-osc: #2A2A2F;
+  --fondo-claro: #F4F5F7;
+  --texto-sec-claro: #55585E;
+
+  --estado-exito: #15803D;
+  --estado-advertencia: #B45309;
+  --estado-error: #B91C1C;
+  --estado-info: #1D4ED8;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+    background-color: var(--fondo-claro);
+    color: var(--be-negro);
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: 'Barlow', system-ui, -apple-system, sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--be-amarillo);
+    outline-offset: 2px;
+  }
+}
+
+/* Sutil patrón de líneas inclinadas inspirado en el símbolo de la marca */
+.be-stripe-pattern {
+  background-image: repeating-linear-gradient(
+    -12deg,
+    rgba(0, 0, 0, 0.03) 0px,
+    rgba(0, 0, 0, 0.03) 3px,
+    transparent 3px,
+    transparent 16px
+  );
+}
+
+.be-stripe-pattern-light {
+  background-image: repeating-linear-gradient(
+    -12deg,
+    rgba(255, 255, 255, 0.08) 0px,
+    rgba(255, 255, 255, 0.08) 4px,
+    transparent 4px,
+    transparent 20px
+  );
+}
+
+.be-stripe-pattern-yellow {
+  background-image: repeating-linear-gradient(
+    -12deg,
+    rgba(253, 183, 26, 0.14) 0px,
+    rgba(253, 183, 26, 0.14) 3px,
+    transparent 3px,
+    transparent 18px
+  );
+}
+
+/* Scrollbar discreto para sidebar negro */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: #2A2A2F;
+  border-radius: 3px;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: #4A4A52;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

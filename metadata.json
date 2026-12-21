@@ -1,0 +1,6 @@
+{
+  "name": "Club de la Energía — Backoffice",
+  "description": "Panel interno de Baterías Ecuador para administrar participantes, puntos, garantías, comunicaciones, reportes y maestros del Club de la Energía.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
