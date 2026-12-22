@@ -106,6 +106,23 @@ export interface Accelerator {
   destacado: boolean;
 }
 
+export type TripApplicationStatus = 'Postulada' | 'En revisión' | 'Confirmada';
+
+export interface TripApplication {
+  id: string;
+  negocioId: string;
+  negocioNombre: string;
+  destino: string;
+  fecha: string;
+  estado: TripApplicationStatus;
+  comentario: string;
+}
+
+export interface TripDestinationQuota {
+  destino: string;
+  cupoMaximo: number;
+}
+
 export interface TripGoal {
   id: string;
   destino: string;
@@ -159,6 +176,7 @@ export interface Warranty {
   negocioNombre: string;
   puntosOtorgados: number;
   estado: 'Vigente' | 'En revisión' | 'Anulada';
+  serieEstado?: 'Registrada' | 'Liberada';
   motivoAnulacion?: string;
 }
 
@@ -342,6 +360,8 @@ export interface AppState {
   adjustments: ManualAdjustment[];
   accelerators: Accelerator[];
   trips: TripGoal[];
+  tripApplications: TripApplication[];
+  tripQuotas: TripDestinationQuota[];
   trainings: Training[];
   redemptions: Redemption[];
   warranties: Warranty[];

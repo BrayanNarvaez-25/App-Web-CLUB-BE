@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   destructive?: boolean;
   children?: React.ReactNode;
 }
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = 'Confirmar',
+  confirmDisabled = false,
   destructive = true,
   children,
 }: ConfirmDialogProps) {
@@ -39,10 +41,11 @@ export function ConfirmDialog({
           </button>
           <button
             type="button"
+            disabled={confirmDisabled}
             onClick={() => {
               onConfirm();
             }}
-            className={`min-h-[44px] px-5 rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-5 rounded-[8px] text-[16px] font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
               destructive
                 ? 'bg-[#E30613] hover:bg-[#BC0510] text-white'
                 : 'bg-[#FDB71A] hover:bg-[#e5a616] text-black'
