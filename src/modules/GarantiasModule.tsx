@@ -1,12 +1,17 @@
 import { Ban, CheckCircle2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatNumber } from '../constants';
-import { useApp } from '../store/AppContext';
-import { Maintenance, Warranty } from '../types';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ColumnDef, DataTable } from '../components/ui/DataTable';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { formatNumber } from '../constants';
+import {
+  isValidVoidReason,
+  MIN_VOID_REASON_LENGTH,
+  voidWarrantyAction,
+} from '../domain/tripsWarranties';
+import { useApp } from '../store/AppContext';
+import { Maintenance, Warranty } from '../types';
 
 export function GarantiasModule() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
@@ -17,7 +22,7 @@ export function GarantiasModule() {
   const [hasta, setHasta] = useState('');
 
   const [voidTarget, setVoidTarget] = useState<Warranty | null>(null);
-  const [motivo, setMotivo] = useState('Serie duplicada o inconsistente en revisión.');
+  const [motivo, setMotivo] = useState('');
 
   const warrantiesFiltered = useMemo(() => {
     return state.warranties.filter((w) => {
@@ -40,36 +45,27 @@ export function GarantiasModule() {
   }, [state.maintenances, distFilter, tipoFilter, desde, hasta]);
 
   const confirmVoid = () => {
-    if (!voidTarget) return;
-    const pts = voidTarget.puntosOtorgados;
-    updateState((prev) => ({
-      ...prev,
-      warranties: prev.warranties.map((w) =>
-        w.id === voidTarget.id
-          ? { ...w, estado: 'Anulada', motivoAnulacion: motivo.trim() || 'Anulada por administración.' }
-          : w
-      ),
-      dependents: prev.dependents.map((d) =>
-        d.id === voidTarget.dependienteId
-          ? {
-              ...d,
-              saldo: Math.max(0, d.saldo - pts),
-              puntosPeriodo: Math.max(0, d.puntosPeriodo - pts),
-              activaciones: Math.max(0, d.activaciones - 1),
-            }
-          : d
-      ),
-    }));
+    if (!voidTarget || !isValidVoidReason(motivo)) return;
+    const result = voidWarrantyAction(state.warranties, state.dependents, voidTarget.id, motivo);
+    if (!result.ok) {
+      showToast('error', 'No se pudo anular', result.error);
+      return;
+    }
+    updateState((prev) => {
+      const next = voidWarrantyAction(prev.warranties, prev.dependents, voidTarget.id, motivo);
+      return next.ok ? { ...prev, warranties: next.warranties, dependents: next.dependents } : prev;
+    });
     addAudit(
       'Garantías y mantenimientos',
       'Anulación de garantía',
-      `Anulada ${voidTarget.codigo} (${voidTarget.serieBateria}). Revertidos ${pts} pts a ${voidTarget.dependienteNombre}. Motivo: ${motivo.trim()}`
+      `Anulada ${voidTarget.codigo} (${voidTarget.serieBateria}): estado previo "${voidTarget.estado}" -> nuevo "Anulada", serie liberada para nueva activación. Revertidos ${result.revertedPoints} pts a ${voidTarget.dependienteNombre} (saldo ${result.prevSaldo} -> ${result.nextSaldo}). Motivo: ${motivo.trim()}`
     );
     showToast(
       'advertencia',
       `Garantía ${voidTarget.codigo} anulada`,
-      `Se revirtieron ${pts} pts de ${voidTarget.dependienteNombre}.`
+      `Se revirtieron ${result.revertedPoints} pts y la serie ${voidTarget.serieBateria} quedó liberada.`
     );
+    setMotivo('');
     setVoidTarget(null);
   };
 
@@ -105,13 +101,21 @@ export function GarantiasModule() {
     {
       key: 'serie',
       header: 'Serie / Tipo',
-      csvValue: (w) => `${w.serieBateria} (${w.tipoBateria})`,
-      render: (w) => (
-        <div>
-          <p className="font-semibold text-black tabular-nums">{w.serieBateria}</p>
-          <p className="text-[12px] text-[#55585E]">Línea {w.tipoBateria}</p>
-        </div>
-      ),
+      csvValue: (w) => `${w.serieBateria} (${w.tipoBateria}) - ${w.serieEstado ?? (w.estado === 'Anulada' ? 'Liberada' : 'Registrada')}`,
+      render: (w) => {
+        const serieEstado = w.serieEstado ?? (w.estado === 'Anulada' ? 'Liberada' : 'Registrada');
+        return (
+          <div>
+            <p className="font-semibold text-black tabular-nums">{w.serieBateria}</p>
+            <p className="text-[12px] text-[#55585E]">
+              Línea {w.tipoBateria} ·{' '}
+              <span className={serieEstado === 'Liberada' ? 'font-semibold text-[#1D4ED8]' : ''}>
+                {serieEstado === 'Liberada' ? 'Serie liberada' : 'Registrada'}
+              </span>
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'participante',
@@ -300,6 +304,7 @@ export function GarantiasModule() {
                     type="button"
                     onClick={() => {
                       if (!guardWrite('anular una garantía')) return;
+                      setMotivo('');
                       setVoidTarget(w);
                     }}
                     className="min-h-[36px] px-2.5 rounded-[8px] border border-[#B91C1C]/40 text-[#B91C1C] hover:bg-[#B91C1C]/10 text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer"
@@ -328,24 +333,34 @@ export function GarantiasModule() {
 
       <ConfirmDialog
         open={Boolean(voidTarget)}
-        onClose={() => setVoidTarget(null)}
+        onClose={() => {
+          setMotivo('');
+          setVoidTarget(null);
+        }}
         onConfirm={confirmVoid}
+        confirmDisabled={!isValidVoidReason(motivo)}
         title={`Anular garantía ${voidTarget?.codigo ?? ''}`}
         description={
           voidTarget
-            ? `Esta acción marcará la garantía como Anulada y revertirá automáticamente ${voidTarget.puntosOtorgados} pts del saldo de ${voidTarget.dependienteNombre}.`
+            ? `Esta acción marcará la garantía como Anulada, revertirá ${voidTarget.puntosOtorgados} pts del saldo de ${voidTarget.dependienteNombre} y liberará la serie ${voidTarget.serieBateria} para una nueva activación.`
             : ''
         }
         confirmLabel="Anular y revertir puntos"
       >
         <div>
-          <label className="block text-[12px] font-semibold text-black mb-1">Motivo de anulación</label>
+          <label className="block text-[12px] font-semibold text-black mb-1">
+            Motivo de anulación (mínimo {MIN_VOID_REASON_LENGTH} caracteres)
+          </label>
           <textarea
-            rows={2}
+            rows={3}
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            className="w-full p-2.5 rounded-[8px] border border-[#C7C9C8] text-[13px] text-black"
+            placeholder="Ej.: Serie duplicada o inconsistente detectada en verificación técnica..."
+            className="w-full p-2.5 rounded-[8px] border border-[#C7C9C8] text-[13px] text-black placeholder:text-[#878A8F]"
           />
+          <p className="text-[11px] text-[#55585E] mt-1 tabular-nums">
+            {motivo.trim().length} / {MIN_VOID_REASON_LENGTH} caracteres mínimos
+          </p>
         </div>
       </ConfirmDialog>
     </div>
