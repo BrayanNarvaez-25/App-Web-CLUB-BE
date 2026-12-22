@@ -18,6 +18,24 @@ export function ContenidosModule() {
   const [faqModal, setFaqModal] = useState(false);
   const [editingFaq, setEditingFaq] = useState<FaqItem | null>(null);
   const [faqForm, setFaqForm] = useState({ categoria: 'Puntos', pregunta: '', respuesta: '' });
+  const [whatsappDraft, setWhatsappDraft] = useState(state.settings.whatsappSoporte);
+
+  const saveWhatsapp = () => {
+    if (!guardWrite('actualizar el WhatsApp oficial de soporte')) return;
+    const trimmed = whatsappDraft.trim();
+    if (!trimmed) return;
+    const prevValue = state.settings.whatsappSoporte;
+    updateState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, whatsappSoporte: trimmed },
+    }));
+    addAudit(
+      'Contenidos',
+      'Edición WhatsApp soporte',
+      `WhatsApp oficial actualizado: previo "${prevValue}" -> nuevo "${trimmed}".`
+    );
+    showToast('exito', 'WhatsApp actualizado', trimmed);
+  };
 
   const publishVersion = () => {
     if (!docVersion.trim() || !docContent.trim()) return;
@@ -193,9 +211,23 @@ export function ContenidosModule() {
               <dt className="text-[#55585E]">Teléfono</dt>
               <dd className="font-semibold text-black tabular-nums">{state.settings.telefonoSoporte}</dd>
             </div>
-            <div className="py-3 flex justify-between gap-4">
-              <dt className="text-[#55585E]">WhatsApp oficial</dt>
-              <dd className="font-semibold text-black tabular-nums">{state.settings.whatsappSoporte}</dd>
+            <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <dt className="text-[#55585E]">WhatsApp oficial (editable)</dt>
+              <dd className="flex items-center gap-2">
+                <input
+                  aria-label="Número oficial de WhatsApp de soporte"
+                  value={whatsappDraft}
+                  onChange={(e) => setWhatsappDraft(e.target.value)}
+                  className="min-h-[40px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px] font-semibold text-black tabular-nums"
+                />
+                <button
+                  type="button"
+                  onClick={saveWhatsapp}
+                  className="min-h-[40px] px-3.5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[13px] font-semibold cursor-pointer"
+                >
+                  Guardar
+                </button>
+              </dd>
             </div>
             <div className="py-3 flex justify-between gap-4">
               <dt className="text-[#55585E]">Horario de atención</dt>

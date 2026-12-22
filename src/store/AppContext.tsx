@@ -3,7 +3,7 @@ import { canWrite, ROLE_META } from '../constants';
 import { createSeedState } from '../data/seed';
 import { AppState, AuditEntry, ModuleId, RoleId, ToastMessage } from '../types';
 
-const STORAGE_KEY = 'be_club_energia_backoffice_v4';
+const STORAGE_KEY = 'be_club_energia_backoffice_v5';
 
 interface AppContextValue {
   state: AppState;
@@ -35,6 +35,8 @@ function loadInitialState(): AppState {
         Array.isArray(parsed.businesses) &&
         Array.isArray(parsed.benefitRequests) &&
         Array.isArray(parsed.tripApplications) &&
+        Array.isArray(parsed.automatedMessages) &&
+        typeof parsed.settings?.valorPuntoUsd === 'number' &&
         Array.isArray(parsed.tripQuotas) &&
         Array.isArray(parsed.appModules) &&
         parsed.appModules.length >= 19

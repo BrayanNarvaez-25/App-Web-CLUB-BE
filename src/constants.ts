@@ -254,6 +254,13 @@ export function canWrite(role: RoleId): boolean {
   return role !== 'solo_lectura';
 }
 
+export function canEditModule(role: RoleId, moduleId: ModuleId): boolean {
+  if (!canAccessModule(role, moduleId) || !canWrite(role)) return false;
+  if (moduleId === 'canjes' || moduleId === 'auditoria') return false;
+  if (moduleId === 'dashboard') return role === 'administrador';
+  return true;
+}
+
 export const NIVEL_LABELS: Record<string, string> = {
   bronce: 'Bronce',
   plata: 'Plata',
