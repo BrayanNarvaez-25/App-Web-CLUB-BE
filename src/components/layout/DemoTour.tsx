@@ -78,6 +78,27 @@ const TOUR_STEPS: TourStep[] = [
     selector: '[data-tour="btn-nueva-campana"]',
   },
   {
+    id: 'beneficios-plan',
+    title: 'Beneficios: Plan y montos',
+    description: 'Asigna el monto mensual por nivel o cliente en modo Monto o Categoría con suma validada.',
+    module: 'beneficios',
+    selector: '[data-tour="beneficios-tabs"]',
+  },
+  {
+    id: 'beneficios-ejecucion',
+    title: 'Beneficios: Ejecución por local',
+    description: 'Registra cada acción de Marketing por local con evidencia y observa caer el saldo al instante.',
+    module: 'beneficios',
+    selector: '[data-tour="beneficios-tabs"]',
+  },
+  {
+    id: 'beneficios-cierre',
+    title: 'Beneficios: Cierre y Reporte',
+    description: 'Cierra periodos para ajustar campañas, decide el saldo no usado y descarga reportes en CSV o Excel.',
+    module: 'beneficios',
+    selector: '[data-tour="beneficios-tabs"]',
+  },
+  {
     id: 'auditoria',
     title: 'Auditoría inmutable',
     description: 'Cada cambio realizado en el panel queda registrado aquí con fecha, usuario, rol y detalle.',

@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.12.0] - 2026-12-22
+
+### Changed
+- Recorrido demo (`DemoTour.tsx`) actualizado con los 3 nuevos pasos de Beneficios: Plan y montos, Ejecución por local y Cierre de periodo + Reporte (Fase B7).
+
 ## [0.11.0] - 2026-12-22
 
 ### Added
