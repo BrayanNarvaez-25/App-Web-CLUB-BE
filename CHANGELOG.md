@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-22
+
+### Added
+- Contrato de Beneficios (`src/types/benefitsContract.ts`), reglas de negocio (`src/domain/benefitsRules.ts`), semilla B10 con 8 clientes, 20 locales, 3 periodos, 25 campañas y 60 ejecuciones (`src/data/benefitsSeed.ts`), hook de estado con Auditoría (`src/store/useBenefitsStore.ts`) y pruebas unitarias (`tests/benefitsRules.test.ts`) (Fase B1).
+
 ## [0.7.0] - 2026-12-22
 
 ### Added
