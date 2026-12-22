@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-22
+
+### Added
+- Pestaña `Postulaciones` en Viajes con 4 registros semilla en los estados `Postulada`, `En revisión` y `Confirmada`, cupos editables por destino, contador de ocupación y bloqueo al superar el cupo máximo.
+- Estado explícito de serie (`Registrada` / `Liberada`) en Garantías con liberación automática al anular y registro `"serie liberada"` en Auditoría.
+- Pruebas unitarias de Fase 3 (`tests/tripsWarranties.test.ts`).
+
+### Fixed
+- El modal de anulación de garantía ahora inicia con el campo de motivo vacío (placeholder informativo) y exige al menos 10 caracteres para habilitar `Anular y revertir puntos`.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
