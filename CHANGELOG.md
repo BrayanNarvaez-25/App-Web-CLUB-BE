@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-22
+
+### Added
+- Pestaña `Plan y montos` (`PlanMontosTab.tsx`, `PlanEditorModal.tsx`) con tabla editable por nivel/perfil, lista de clientes con etiqueta `Personalizado`, editor de modo `Monto`/`Categoría` con suma validada y registro en Auditoría (B1, B2, Fase B2).
+
 ## [0.8.0] - 2026-12-22
 
 ### Added
