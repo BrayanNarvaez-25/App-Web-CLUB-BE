@@ -4,8 +4,8 @@ import { BENEFIT_REQUEST_STATUSES } from '../../domain/masters';
 import { useApp } from '../../store/AppContext';
 import { BenefitRequest, BenefitRequestStatus } from '../../types';
 import { ColumnDef, DataTable } from '../ui/DataTable';
-import { Modal } from '../ui/Modal';
 import { StatusLabel } from '../ui/StatusLabel';
+import { BenefitRequestModal } from './BenefitRequestModal';
 
 export function BenefitRequestsTab() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
@@ -120,73 +120,17 @@ export function BenefitRequestsTab() {
             <span>Gestionar</span>
           </button>
         )}
-        cardActions={(r) => (
-          <button
-            type="button"
-            onClick={() => openManage(r)}
-            className="min-h-[40px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <ClipboardCheck className="w-4 h-4" strokeWidth={1.75} />
-            <span>Gestionar</span>
-          </button>
-        )}
       />
 
-      <Modal
-        open={Boolean(editing)}
+      <BenefitRequestModal
+        request={editing}
+        status={nextStatus}
+        comment={comment}
+        onStatusChange={setNextStatus}
+        onCommentChange={setComment}
         onClose={() => setEditing(null)}
-        title="Actualizar estado de solicitud"
-        subtitle={editing ? `${editing.negocioNombre} · ${editing.beneficioNombre}` : undefined}
-        size="sm"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setEditing(null)}
-              className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] font-semibold cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={!comment.trim()}
-              onClick={handleSave}
-              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] disabled:opacity-40 text-white text-[16px] font-semibold cursor-pointer"
-            >
-              Guardar estado
-            </button>
-          </>
-        }
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-[13px] font-semibold text-black mb-1">Nuevo estado</label>
-            <select
-              value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value as BenefitRequestStatus)}
-              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
-            >
-              {BENEFIT_REQUEST_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {st}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-[13px] font-semibold text-black mb-1">
-              Comentario obligatorio
-            </label>
-            <textarea
-              rows={3}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Indica el motivo o avance del cambio de estado..."
-              className="w-full p-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
-            />
-          </div>
-        </div>
-      </Modal>
+        onSave={handleSave}
+      />
     </>
   );
 }
