@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.10.0] - 2026-12-22
+
+### Added
+- Pestaña `Ejecución` (`EjecucionTab.tsx`, `EjecucionFormModal.tsx`, `AnularEjecucionModal.tsx`) con resumen superior (asignado, ejecutado, saldo, avance), registro por local con evidencia, control de sobregiro con motivo de Administrador, anulación con motivo obligatorio y vista por local (B3, B4, B5, Fase B3).
+
 ## [0.9.0] - 2026-12-22
 
 ### Added

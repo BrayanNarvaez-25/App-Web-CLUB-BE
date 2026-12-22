@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { BenefitRequestsTab } from '../components/benefits/BenefitRequestsTab';
+import { EjecucionTab } from '../components/benefits/EjecucionTab';
 import { PlanMontosTab } from '../components/benefits/PlanMontosTab';
 import { PageHeader } from '../components/ui/PageHeader';
 import { canAccessBenefitsOperations } from '../domain/benefitsRules';
@@ -55,6 +56,13 @@ export function BeneficiosModule() {
           data={store.data}
           onUpdateMontoNivel={store.updateMontoNivel}
           onSavePlan={store.savePlan}
+        />
+      )}
+      {activeTab === 'ejecucion' && (
+        <EjecucionTab
+          data={store.data}
+          onAddExecution={store.addExecution}
+          onAnnulExecution={store.annulExecution}
         />
       )}
       {activeTab === 'solicitudes' && <BenefitRequestsTab />}
