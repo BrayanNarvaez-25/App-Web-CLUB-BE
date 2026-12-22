@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { BenefitRequestsTab } from '../components/benefits/BenefitRequestsTab';
+import { CampanasTab } from '../components/benefits/CampanasTab';
+import { CierrePeriodoTab } from '../components/benefits/CierrePeriodoTab';
 import { EjecucionTab } from '../components/benefits/EjecucionTab';
 import { PlanMontosTab } from '../components/benefits/PlanMontosTab';
+import { ReporteBeneficiosTab } from '../components/benefits/ReporteBeneficiosTab';
 import { PageHeader } from '../components/ui/PageHeader';
 import { canAccessBenefitsOperations } from '../domain/benefitsRules';
 import { useApp } from '../store/AppContext';
@@ -65,6 +68,13 @@ export function BeneficiosModule() {
           onAnnulExecution={store.annulExecution}
         />
       )}
+      {activeTab === 'campanas' && (
+        <CampanasTab data={store.data} onSaveCampaign={store.saveCampaign} />
+      )}
+      {activeTab === 'cierre' && (
+        <CierrePeriodoTab data={store.data} onUpdatePeriodState={store.updatePeriodState} />
+      )}
+      {activeTab === 'reporte' && <ReporteBeneficiosTab data={store.data} />}
       {activeTab === 'solicitudes' && <BenefitRequestsTab />}
     </div>
   );
