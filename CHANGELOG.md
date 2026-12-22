@@ -2,6 +2,16 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- Estado `Bloqueado` en Dependientes (2 usuarios en semilla, filtro y acción `Desbloquear` con confirmación, límite de intentos fallidos y Auditoría).
+- Componente reutilizable `BulkUploadModal` con arrastrar/soltar y selector de archivos `.csv` y `.xlsx`, plantillas descargables, pegado de texto, vista previa con errores por fila e importación exclusiva de filas válidas (aplicado a Dependientes y Negocios y niveles).
+- Exportación en Excel (`.xlsx`) y CSV para participantes y saldos desde Dependientes y Reportes.
+- Modal de historial por participante con pestañas de garantías y movimientos de puntos.
+- Ajuste manual de puntos con búsqueda por cédula, motivo obligatorio (botón deshabilitado sin motivo) y validación estricta de saldo no negativo.
+- Pruebas unitarias de Fase 2 (`tests/participants.test.ts`).
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
