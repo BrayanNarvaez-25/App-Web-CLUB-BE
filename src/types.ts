@@ -247,12 +247,28 @@ export interface LevelRule {
   metasPorTipo: Record<TipoNegocio, { unidadesAnio: number; porcentajeRegistroMin: number }>;
 }
 
+export type AppModuleGroup = 'Principal' | 'Puntos y premios' | 'Negocio' | 'Cuenta e información';
+
+export type BenefitCategory =
+  | 'Branding y señalética'
+  | 'Pauta digital'
+  | 'Material POP'
+  | 'Soporte y capacitación'
+  | 'Experiencias y viajes';
+
+export type BenefitRequestStatus =
+  | 'Enviada'
+  | 'En evaluación'
+  | 'Aprobada'
+  | 'Entregada'
+  | 'Rechazada';
+
 export interface AppModuleMaster {
   id: string;
   codigo: string;
   nombre: string;
   descripcion: string;
-  categoria: string;
+  categoria: AppModuleGroup;
   activo: boolean;
 }
 
@@ -268,11 +284,22 @@ export interface ProfileMaster {
 export interface BenefitMaster {
   id: string;
   nombre: string;
-  categoria: 'Comercial' | 'Capacitación' | 'Premios' | 'Soporte' | 'Reconocimiento';
+  categoria: BenefitCategory;
   nivelMinimo: NivelId;
   perfilesIds: string[];
   descripcion: string;
   activo: boolean;
+}
+
+export interface BenefitRequest {
+  id: string;
+  negocioId: string;
+  negocioNombre: string;
+  beneficioId: string;
+  beneficioNombre: string;
+  fecha: string;
+  estado: BenefitRequestStatus;
+  comentario: string;
 }
 
 export interface PanelUser {
@@ -328,6 +355,7 @@ export interface AppState {
   appModules: AppModuleMaster[];
   profiles: ProfileMaster[];
   benefits: BenefitMaster[];
+  benefitRequests: BenefitRequest[];
   panelUsers: PanelUser[];
   auditLogs: AuditEntry[];
   settings: SystemSettings;
