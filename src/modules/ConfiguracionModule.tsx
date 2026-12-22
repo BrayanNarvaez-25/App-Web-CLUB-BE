@@ -7,21 +7,31 @@ import { PageHeader } from '../components/ui/PageHeader';
 export function ConfiguracionModule() {
   const { state, updateState, addAudit, showToast, guardWrite, resetDemo } = useApp();
   const [form, setForm] = useState(state.settings);
+  const [estadosText, setEstadosText] = useState(state.settings.estadosCanje.join(', '));
   const [confirmReset, setConfirmReset] = useState(false);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (!guardWrite('guardar configuración global')) return;
-    updateState((prev) => ({ ...prev, settings: form }));
+    const prev = state.settings;
+    const estadosCanje = estadosText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const nextSettings = {
+      ...form,
+      estadosCanje: estadosCanje.length > 0 ? estadosCanje : prev.estadosCanje,
+    };
+    updateState((s) => ({ ...s, settings: nextSettings }));
     addAudit(
       'Configuración',
       'Actualización',
-      `Entrega: ${form.plazoEntregaDias} días, Reintentos examen: ${form.reintentosExamen}, Vencimiento puntos: ${form.vencimientoPuntosMeses} meses.`
+      `Valor punto: $${prev.valorPuntoUsd} -> $${nextSettings.valorPuntoUsd}; Entrega: ${prev.plazoEntregaDias} -> ${nextSettings.plazoEntregaDias} d; Reintentos: ${prev.reintentosExamen} -> ${nextSettings.reintentosExamen}; Bloqueo: ${prev.intentosFallidosBloqueo} -> ${nextSettings.intentosFallidosBloqueo} intentos; Sesión: ${prev.duracionSesionMin} -> ${nextSettings.duracionSesionMin} min.`
     );
     showToast(
       'exito',
       'Configuración guardada',
-      'Los nuevos parámetros ya se reflejan en Capacitaciones, Canjes y Contenidos.'
+      'Los nuevos parámetros ya se reflejan en Capacitaciones, Canjes, Dependientes y Contenidos.'
     );
   };
 
@@ -42,6 +52,19 @@ export function ConfiguracionModule() {
             Reglas operativas del programa
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">
+                Valor del punto (USD)
+              </label>
+              <input
+                type="number"
+                step={0.01}
+                min={0.01}
+                value={form.valorPuntoUsd}
+                onChange={(e) => setForm({ ...form, valorPuntoUsd: Number(e.target.value) || 0.01 })}
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
+              />
+            </div>
             <div>
               <label className="block text-[13px] font-semibold text-black mb-1">
                 Plazo de entrega (días)
@@ -78,6 +101,46 @@ export function ConfiguracionModule() {
                 value={form.vencimientoPuntosMeses}
                 onChange={(e) => setForm({ ...form, vencimientoPuntosMeses: Number(e.target.value) || 12 })}
                 className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">
+                Intentos fallidos antes del bloqueo
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={15}
+                value={form.intentosFallidosBloqueo}
+                onChange={(e) =>
+                  setForm({ ...form, intentosFallidosBloqueo: Number(e.target.value) || 3 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">
+                Duración de sesión (min)
+              </label>
+              <input
+                type="number"
+                min={5}
+                max={480}
+                value={form.duracionSesionMin}
+                onChange={(e) =>
+                  setForm({ ...form, duracionSesionMin: Number(e.target.value) || 30 })
+                }
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label className="block text-[13px] font-semibold text-black mb-1">
+                Estados del canje (separados por coma)
+              </label>
+              <input
+                value={estadosText}
+                onChange={(e) => setEstadosText(e.target.value)}
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px]"
               />
             </div>
           </div>

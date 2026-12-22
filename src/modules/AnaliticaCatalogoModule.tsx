@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -8,9 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { PageHeader } from '../components/ui/PageHeader';
 import { formatNumber } from '../constants';
 import { useApp } from '../store/AppContext';
-import { PageHeader } from '../components/ui/PageHeader';
 
 const FUNNEL_DATA = [
   { etapa: 'Visitas catálogo', valor: 1420 },
@@ -48,8 +49,31 @@ const BANNER_PERF = [
   { banner: 'Bonos digitales inmediatos', impresiones: 3150, clics: 508 },
 ];
 
+const PERIOD_FACTORS: Record<7 | 30 | 90, number> = {
+  7: 0.25,
+  30: 1,
+  90: 2.75,
+};
+
 export function AnaliticaCatalogoModule() {
   const { state } = useApp();
+  const [periodDays, setPeriodDays] = useState<7 | 30 | 90>(30);
+  const factor = PERIOD_FACTORS[periodDays];
+
+  const funnelData = FUNNEL_DATA.map((d) => ({ ...d, valor: Math.max(1, Math.round(d.valor * factor)) }));
+  const bracketData = POINTS_BRACKET.map((d) => ({ ...d, canjes: Math.max(1, Math.round(d.canjes * factor)) }));
+  const topItems = TOP_ITEMS.map((d) => ({
+    ...d,
+    vistas: Math.max(1, Math.round(d.vistas * factor)),
+    canjes: Math.max(1, Math.round(d.canjes * factor)),
+  }));
+  const topSearches = TOP_SEARCHES.map((d) => ({ ...d, busquedas: Math.max(1, Math.round(d.busquedas * factor)) }));
+  const bannerPerf = BANNER_PERF.map((d) => ({
+    ...d,
+    impresiones: Math.max(1, Math.round(d.impresiones * factor)),
+    clics: Math.max(1, Math.round(d.clics * factor)),
+  }));
+
   const puntosSinUsar = state.dependents.reduce((s, d) => s + d.saldo, 0);
   const promedioSaldo = Math.round(puntosSinUsar / Math.max(1, state.dependents.length));
 
@@ -57,8 +81,24 @@ export function AnaliticaCatalogoModule() {
     <div className="space-y-5">
       <PageHeader
         title="Analítica del catálogo"
-        meta="Catálogo (proveedor) · Métricas de uso y redención"
+        meta={`Catálogo (proveedor) · Ventana de ${periodDays} días`}
         description="Embudo de conversión, premios más vistos y canjeados, búsquedas frecuentes, rendimiento de banners y saldo sin utilizar."
+        actions={
+          <div className="inline-flex p-1 rounded-[10px] bg-white border border-[#C7C9C8]/70 gap-1">
+            {([7, 30, 90] as const).map((days) => (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setPeriodDays(days)}
+                className={`min-h-[38px] px-3.5 rounded-[8px] text-[13px] font-bold cursor-pointer ${
+                  periodDays === days ? 'bg-black text-white' : 'text-[#55585E] hover:text-black'
+                }`}
+              >
+                {days} días
+              </button>
+            ))}
+          </div>
+        }
       />
 
       {/* KPIs rápidos */}
@@ -77,7 +117,9 @@ export function AnaliticaCatalogoModule() {
           <p className="font-display text-[38px] font-extrabold text-[#E30613] tabular-nums leading-none mt-2">
             9,0 %
           </p>
-          <p className="text-[12px] text-[#55585E] mt-2">128 canjes de 1.420 visitas</p>
+          <p className="text-[12px] text-[#55585E] mt-2">
+            {formatNumber(funnelData[3].valor)} canjes de {formatNumber(funnelData[0].valor)} visitas ({periodDays} días)
+          </p>
         </div>
         <div className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-5 shadow-sm">
           <p className="text-[13px] font-semibold text-[#55585E]">CTR medio de banners</p>
@@ -95,13 +137,13 @@ export function AnaliticaCatalogoModule() {
           <p className="text-[13px] text-[#55585E] mb-4">Recorrido desde visita inicial hasta pedido confirmado.</p>
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={FUNNEL_DATA} layout="vertical" margin={{ left: 20, right: 20 }}>
+              <BarChart data={funnelData} layout="vertical" margin={{ left: 20, right: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" horizontal={false} />
                 <XAxis type="number" tick={{ fill: '#55585E', fontSize: 12 }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="etapa" width={110} tick={{ fill: '#000', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
                 <Tooltip contentStyle={{ borderRadius: 10, border: '1px solid #C7C9C8' }} />
                 <Bar dataKey="valor" name="Eventos" radius={[0, 6, 6, 0]} maxBarSize={28}>
-                  {FUNNEL_DATA.map((_, idx) => (
+                  {funnelData.map((_, idx) => (
                     <Cell key={idx} fill={idx === 3 ? '#E30613' : idx === 2 ? '#FDB71A' : '#000000'} />
                   ))}
                 </Bar>
@@ -115,7 +157,7 @@ export function AnaliticaCatalogoModule() {
           <p className="text-[13px] text-[#55585E] mb-4">Distribución histórica de pedidos según costo en puntos.</p>
           <div className="h-[260px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={POINTS_BRACKET} margin={{ left: -12 }}>
+              <BarChart data={bracketData} margin={{ left: -12 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
                 <XAxis dataKey="rango" tick={{ fill: '#55585E', fontSize: 12, fontWeight: 600 }} axisLine={{ stroke: '#C7C9C8' }} tickLine={false} />
                 <YAxis tick={{ fill: '#55585E', fontSize: 12 }} axisLine={false} tickLine={false} />
@@ -144,7 +186,7 @@ export function AnaliticaCatalogoModule() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#C7C9C8]/40">
-                {TOP_ITEMS.map((item) => (
+                {topItems.map((item) => (
                   <tr key={item.nombre}>
                     <td className="py-2.5 pr-3 font-semibold text-black">{item.nombre}</td>
                     <td className="py-2.5 px-3 text-right tabular-nums text-[#55585E]">{formatNumber(item.vistas)}</td>
@@ -164,7 +206,7 @@ export function AnaliticaCatalogoModule() {
             Búsquedas principales
           </h3>
           <ul className="divide-y divide-[#C7C9C8]/40 text-[14px]">
-            {TOP_SEARCHES.map((s) => (
+            {topSearches.map((s) => (
               <li key={s.termino} className="py-2.5 flex items-center justify-between gap-2">
                 <span className="font-medium text-black">{s.termino}</span>
                 <span className="tabular-nums font-bold text-[#55585E]">{s.busquedas}</span>
@@ -179,7 +221,7 @@ export function AnaliticaCatalogoModule() {
           Rendimiento de banners
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {BANNER_PERF.map((b) => {
+          {bannerPerf.map((b) => {
             const ctr = ((b.clics / b.impresiones) * 100).toFixed(1);
             return (
               <div key={b.banner} className="p-4 rounded-[10px] bg-[#F4F5F7]">
