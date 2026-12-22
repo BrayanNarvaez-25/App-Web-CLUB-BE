@@ -1,37 +1,40 @@
 import {
   CheckCircle2,
   Edit3,
+  FileSpreadsheet,
   Gift,
+  History,
   KeyRound,
   Plus,
   Power,
+  Unlock,
   Upload,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatNumber } from '../constants';
-import { getDefaultBenefitsForUser, isCustomizedBenefitSet } from '../domain/masters';
-import { useApp } from '../store/AppContext';
-import { Dependent, SegmentoDependiente } from '../types';
+import { ParticipantHistoryModal } from '../components/participants/ParticipantHistoryModal';
+import { BulkUploadModal } from '../components/ui/BulkUploadModal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { ColumnDef, DataTable } from '../components/ui/DataTable';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { formatNumber } from '../constants';
+import { getDefaultBenefitsForUser, isCustomizedBenefitSet } from '../domain/masters';
+import {
+  unlockDependent,
+  ValidatedDependentRow,
+  validateDependentRows,
+} from '../domain/participants';
+import { useApp } from '../store/AppContext';
+import { Dependent, SegmentoDependiente } from '../types';
+import { exportToXlsx } from '../utils/spreadsheet';
 
-interface CsvRowPreview {
-  linea: number;
-  cedula: string;
-  nombre: string;
-  correo: string;
-  tienda: string;
-  valido: boolean;
-  error?: string;
-}
-
-const SAMPLE_CSV = `cedula,nombre,correo,tienda
-9900008801,Renata Delgado,renata.delgado@demo-club.ec,Matriz Kennedy
-9900008802,Diego Tipán,diego.tipan@demo-club.ec,Sucursal El Recreo
-123,Registro Invalido,sin-correo,Matriz`;
+const DEPENDENT_BULK_HEADERS = ['cedula', 'nombre', 'correo', 'tienda'];
+const DEPENDENT_SAMPLE_ROWS = [
+  ['9900008801', 'Renata Delgado', 'renata.delgado@demo-club.ec', 'Matriz Kennedy'],
+  ['9900008802', 'Diego Tipán', 'diego.tipan@demo-club.ec', 'Sucursal El Recreo'],
+  ['123', 'Registro Invalido', 'sin-correo', 'Matriz'],
+];
 
 export function DependientesModule() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
@@ -55,13 +58,13 @@ export function DependientesModule() {
   const [formError, setFormError] = useState('');
 
   const [csvOpen, setCsvOpen] = useState(false);
-  const [csvText, setCsvText] = useState(SAMPLE_CSV);
-  const [csvPreview, setCsvPreview] = useState<CsvRowPreview[]>([]);
 
   const [benefitTarget, setBenefitTarget] = useState<Dependent | null>(null);
   const [selectedBenefits, setSelectedBenefits] = useState<string[]>([]);
 
   const [toggleTarget, setToggleTarget] = useState<Dependent | null>(null);
+  const [unlockTarget, setUnlockTarget] = useState<Dependent | null>(null);
+  const [historyTarget, setHistoryTarget] = useState<Dependent | null>(null);
 
   const filtered = useMemo(() => {
     return state.dependents.filter((d) => {
@@ -218,39 +221,13 @@ export function DependientesModule() {
     setToggleTarget(null);
   };
 
-  const handleValidateCsv = () => {
-    const lines = csvText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const body = lines[0]?.toLowerCase().startsWith('cedula') ? lines.slice(1) : lines;
-    const rows: CsvRowPreview[] = body.map((line, idx) => {
-      const [cedula = '', nombre = '', correo = '', tienda = ''] = line.split(',').map((s) => s.trim());
-      if (!/^\d{10}$/.test(cedula)) {
-        return { linea: idx + 1, cedula, nombre, correo, tienda, valido: false, error: 'Cédula debe tener 10 dígitos.' };
-      }
-      if (!nombre) {
-        return { linea: idx + 1, cedula, nombre, correo, tienda, valido: false, error: 'Falta nombre.' };
-      }
-      if (!correo.includes('@')) {
-        return { linea: idx + 1, cedula, nombre, correo, tienda, valido: false, error: 'Correo inválido.' };
-      }
-      if (state.dependents.some((d) => d.cedula === cedula)) {
-        return { linea: idx + 1, cedula, nombre, correo, tienda, valido: false, error: 'Cédula ya registrada.' };
-      }
-      return { linea: idx + 1, cedula, nombre, correo, tienda: tienda || 'Matriz Principal', valido: true };
-    });
-    setCsvPreview(rows);
-  };
-
-  const handleImportValidCsv = () => {
-    const valid = csvPreview.filter((r) => r.valido);
+  const handleImportValidRows = (valid: ValidatedDependentRow[]) => {
     if (valid.length === 0) return;
     const defaultBizId = state.businesses[0]?.id ?? 'neg-01';
     const defaultPerfilId = state.profiles[0]?.id ?? 'perf-dependiente';
     const defaultBens = defaultBenefitsFor(defaultPerfilId, defaultBizId);
     const created: Dependent[] = valid.map((r, i) => ({
-      id: `dep-csv-${Date.now()}-${i}`,
+      id: `dep-bulk-${Date.now()}-${i}`,
       cedula: r.cedula,
       nombre: r.nombre,
       correo: r.correo,
@@ -269,10 +246,50 @@ export function DependientesModule() {
       beneficiosIndividuales: defaultBens,
     }));
     updateState((prev) => ({ ...prev, dependents: [...created, ...prev.dependents] }));
-    addAudit('Dependientes', 'Carga masiva CSV', `Importados ${created.length} dependientes válidos.`);
+    addAudit(
+      'Dependientes',
+      'Carga masiva',
+      `Importados ${created.length} dependientes válidos (total: ${state.dependents.length} -> ${state.dependents.length + created.length}).`
+    );
     showToast('exito', 'Carga masiva completada', `Se incorporaron ${created.length} registros válidos.`);
-    setCsvOpen(false);
-    setCsvPreview([]);
+  };
+
+  const confirmUnlock = () => {
+    if (!unlockTarget) return;
+    updateState((prev) => ({
+      ...prev,
+      dependents: unlockDependent(prev.dependents, unlockTarget.id),
+    }));
+    addAudit(
+      'Dependientes',
+      'Desbloqueo de usuario',
+      `${unlockTarget.nombre} (${unlockTarget.cedula}): estado previo "Bloqueado" -> nuevo "Activo" (límite configurado: ${state.settings.intentosFallidosBloqueo} intentos fallidos).`
+    );
+    showToast('exito', 'Usuario desbloqueado', `${unlockTarget.nombre} volvió al estado Activo.`);
+    setUnlockTarget(null);
+  };
+
+  const handleExportExcel = () => {
+    exportToXlsx(
+      'participantes-y-saldos.xlsx',
+      ['Cédula', 'Nombre', 'Correo', 'Negocio', 'Tienda', 'Tipo', 'Perfil', 'Estado', 'Saldo', 'Puntos periodo', 'Activaciones', 'Último ingreso'],
+      filtered.map((d) => [
+        d.cedula,
+        d.nombre,
+        d.correo,
+        bizName(d.negocioId),
+        d.tienda,
+        d.tipo,
+        profileName(d.perfilId),
+        d.estado,
+        d.saldo,
+        d.puntosPeriodo,
+        d.activaciones,
+        d.ultimoIngreso,
+      ])
+    );
+    addAudit('Dependientes', 'Exportar Excel', `Exportados ${filtered.length} participantes y saldos a .xlsx.`);
+    showToast('exito', 'Excel generado', 'Se descargó participantes-y-saldos.xlsx');
   };
 
   const saveIndividualBenefits = () => {
@@ -409,15 +426,22 @@ export function DependientesModule() {
           <>
             <button
               type="button"
+              onClick={handleExportExcel}
+              className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white hover:bg-[#F4F5F7] text-[14px] font-semibold text-black inline-flex items-center gap-2 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Exportar Excel</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
-                if (!guardWrite('cargar un archivo CSV')) return;
-                setCsvPreview([]);
+                if (!guardWrite('cargar un archivo masivo')) return;
                 setCsvOpen(true);
               }}
               className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white hover:bg-[#F4F5F7] text-[14px] font-semibold text-black inline-flex items-center gap-2 cursor-pointer"
             >
               <Upload className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Carga masiva CSV</span>
+              <span>Carga masiva</span>
             </button>
             <button
               type="button"
@@ -488,6 +512,7 @@ export function DependientesModule() {
               <option value="Activo">Activo</option>
               <option value="Inactivo">Inactivo</option>
               <option value="Pendiente">Pendiente</option>
+              <option value="Bloqueado">Bloqueado</option>
             </select>
             <select
               aria-label="Filtrar por tipo"
@@ -514,6 +539,20 @@ export function DependientesModule() {
         }
         rowActions={(d) => (
           <>
+            {d.estado === 'Bloqueado' && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (!guardWrite('desbloquear un participante')) return;
+                  setUnlockTarget(d);
+                }}
+                title="Desbloquear usuario"
+                className="min-h-[34px] px-2.5 rounded-[8px] bg-[#FDB71A] hover:bg-[#e5a616] text-black text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Unlock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>Desbloquear</span>
+              </button>
+            )}
             {d.estado === 'Pendiente' && (
               <button
                 type="button"
@@ -524,6 +563,14 @@ export function DependientesModule() {
                 <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => setHistoryTarget(d)}
+              title="Historial de garantías y puntos"
+              className="w-9 h-9 rounded-[8px] hover:bg-[#F4F5F7] text-black flex items-center justify-center cursor-pointer"
+            >
+              <History className="w-4 h-4" strokeWidth={1.75} />
+            </button>
             <button
               type="button"
               onClick={() => openEdit(d)}
@@ -678,72 +725,46 @@ export function DependientesModule() {
         {formError && <p className="text-[13px] font-semibold text-[#B91C1C] mt-3">{formError}</p>}
       </Modal>
 
-      {/* Modal Carga Masiva CSV */}
-      <Modal
+      <BulkUploadModal
         open={csvOpen}
         onClose={() => setCsvOpen(false)}
-        title="Carga masiva CSV con validación previa"
-        subtitle="Pega líneas en formato: cedula,nombre,correo,tienda"
-        size="lg"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={handleValidateCsv}
-              className="min-h-[44px] px-4 rounded-[8px] border border-black bg-white text-[14px] font-semibold text-black hover:bg-[#F4F5F7] cursor-pointer"
-            >
-              Validar filas
-            </button>
-            <button
-              type="button"
-              disabled={csvPreview.filter((r) => r.valido).length === 0}
-              onClick={handleImportValidCsv}
-              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] disabled:opacity-40 text-white text-[16px] font-semibold cursor-pointer disabled:cursor-not-allowed"
-            >
-              Importar {csvPreview.filter((r) => r.valido).length} válidos
-            </button>
-          </>
+        title="Carga masiva de dependientes"
+        subtitle="Carga un archivo .csv o .xlsx o pega el texto. Solo se importarán las filas válidas."
+        templateFilename="plantilla-dependientes"
+        headers={DEPENDENT_BULK_HEADERS}
+        sampleRows={DEPENDENT_SAMPLE_ROWS}
+        columns={[
+          { key: 'cedula', header: 'Cédula', render: (r) => <span className="tabular-nums">{r.cedula}</span> },
+          { key: 'nombre', header: 'Nombre', render: (r) => r.nombre },
+          { key: 'correo', header: 'Correo', render: (r) => r.correo },
+          { key: 'tienda', header: 'Tienda', render: (r) => r.tienda },
+        ]}
+        validateRows={(rows) =>
+          validateDependentRows(rows, new Set(state.dependents.map((d) => d.cedula)))
         }
-      >
-        <div className="space-y-4">
-          <textarea
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-            rows={5}
-            className="w-full p-3 rounded-[8px] border border-[#C7C9C8] text-[14px] font-sans"
-          />
-          {csvPreview.length > 0 && (
-            <div className="overflow-x-auto border border-[#C7C9C8]/70 rounded-[10px]">
-              <table className="w-full text-left text-[13px]">
-                <thead className="bg-[#F4F5F7] text-[#55585E]">
-                  <tr>
-                    <th className="p-2.5">Línea</th>
-                    <th className="p-2.5">Cédula</th>
-                    <th className="p-2.5">Nombre</th>
-                    <th className="p-2.5">Estado</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#C7C9C8]/50">
-                  {csvPreview.map((row) => (
-                    <tr key={row.linea}>
-                      <td className="p-2.5 tabular-nums">{row.linea}</td>
-                      <td className="p-2.5 tabular-nums">{row.cedula}</td>
-                      <td className="p-2.5">{row.nombre}</td>
-                      <td className="p-2.5">
-                        {row.valido ? (
-                          <StatusLabel label="Válido" tone="exito" />
-                        ) : (
-                          <StatusLabel label={row.error ?? 'Error'} tone="error" />
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </Modal>
+        onImport={handleImportValidRows}
+      />
+
+      <ParticipantHistoryModal
+        dependent={historyTarget}
+        businessName={historyTarget ? bizName(historyTarget.negocioId) : ''}
+        warranties={state.warranties}
+        adjustments={state.adjustments}
+        onClose={() => setHistoryTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(unlockTarget)}
+        onClose={() => setUnlockTarget(null)}
+        onConfirm={confirmUnlock}
+        title="Desbloquear participante"
+        description={
+          unlockTarget
+            ? `¿Confirmas desbloquear la cuenta de ${unlockTarget.nombre} (${unlockTarget.cedula})? La cuenta se bloqueó tras alcanzar el límite de ${state.settings.intentosFallidosBloqueo} intentos fallidos.`
+            : ''
+        }
+        confirmLabel="Desbloquear cuenta"
+      />
 
       {/* Modal Beneficios Individuales */}
       <Modal

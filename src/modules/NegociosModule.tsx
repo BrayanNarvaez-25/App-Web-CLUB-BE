@@ -1,12 +1,14 @@
 import { Edit3, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatNumber, NIVEL_LABELS } from '../constants';
-import { useApp } from '../store/AppContext';
-import { Business, NivelId, TipoNegocio } from '../types';
+import { BulkUploadModal } from '../components/ui/BulkUploadModal';
 import { ColumnDef, DataTable } from '../components/ui/DataTable';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { formatNumber, NIVEL_LABELS } from '../constants';
+import { ValidatedLevelRow, validateBusinessLevelRows } from '../domain/participants';
+import { useApp } from '../store/AppContext';
+import { Business, NivelId, TipoNegocio } from '../types';
 
 export function NegociosModule() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
@@ -22,12 +24,6 @@ export function NegociosModule() {
   });
 
   const [bulkOpen, setBulkOpen] = useState(false);
-  const [bulkText, setBulkText] = useState(
-    state.businesses
-      .slice(0, 4)
-      .map((b) => `${b.id},${b.nivelId}`)
-      .join('\n')
-  );
 
   const enriched = useMemo(() => {
     return state.businesses
@@ -88,37 +84,6 @@ export function NegociosModule() {
     );
     showToast('exito', 'Negocio actualizado', `${editBiz.nombre} ahora es nivel ${NIVEL_LABELS[form.nivelId]}.`);
     setEditBiz(null);
-  };
-
-  const handleBulkUpdate = () => {
-    const validNiveles = new Set(['bronce', 'plata', 'oro', 'diamante']);
-    const lines = bulkText
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
-    let updated = 0;
-    const mapUpdates = new Map<string, NivelId>();
-    lines.forEach((line) => {
-      const [id = '', lvl = ''] = line.split(',').map((s) => s.trim().toLowerCase());
-      if (validNiveles.has(lvl) && state.businesses.some((b) => b.id.toLowerCase() === id)) {
-        mapUpdates.set(id, lvl as NivelId);
-        updated++;
-      }
-    });
-    if (updated === 0) {
-      showToast('advertencia', 'Sin coincidencias válidas', 'Usa el formato: id_negocio,nivel (bronce|plata|oro|diamante).');
-      return;
-    }
-    updateState((prev) => ({
-      ...prev,
-      businesses: prev.businesses.map((b) => {
-        const nextNivel = mapUpdates.get(b.id.toLowerCase());
-        return nextNivel ? { ...b, nivelId: nextNivel } : b;
-      }),
-    }));
-    addAudit('Negocios y niveles', 'Carga masiva de niveles', `Actualizados ${updated} negocios vía CSV.`);
-    showToast('exito', 'Niveles actualizados', `Se aplicó el cambio a ${updated} negocios.`);
-    setBulkOpen(false);
   };
 
   type Row = (typeof enriched)[number];
@@ -371,41 +336,43 @@ export function NegociosModule() {
         </div>
       </Modal>
 
-      {/* Modal carga masiva de niveles */}
-      <Modal
+      <BulkUploadModal
         open={bulkOpen}
         onClose={() => setBulkOpen(false)}
-        title="Carga masiva de niveles"
-        subtitle="Formato: id_negocio,nivel (valores permitidos: bronce, plata, oro, diamante)"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setBulkOpen(false)}
-              className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] font-semibold cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={handleBulkUpdate}
-              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold cursor-pointer"
-            >
-              Aplicar niveles
-            </button>
-          </>
-        }
-      >
-        <textarea
-          value={bulkText}
-          onChange={(e) => setBulkText(e.target.value)}
-          rows={6}
-          className="w-full p-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
-        />
-        <p className="text-[12px] text-[#55585E] mt-2">
-          Nota: el nivel no baja automáticamente por resultados del mes; solo cambia mediante actualización explícita.
-        </p>
-      </Modal>
+        title="Carga masiva de niveles de negocio"
+        subtitle="Carga .csv o .xlsx o pega filas (id_negocio,nivel). Valores válidos: bronce, plata, oro, diamante."
+        templateFilename="plantilla-niveles-negocios"
+        headers={['id_negocio', 'nivel']}
+        sampleRows={state.businesses.slice(0, 4).map((b) => [b.id, b.nivelId])}
+        columns={[
+          { key: 'id', header: 'ID Negocio', render: (r) => <span className="tabular-nums font-semibold">{r.negocioId}</span> },
+          { key: 'nombre', header: 'Negocio', render: (r) => r.negocioNombre },
+          { key: 'nivel', header: 'Nivel', render: (r) => (r.nivelId ? NIVEL_LABELS[r.nivelId] : '—') },
+        ]}
+        validateRows={(rows) => validateBusinessLevelRows(rows, state.businesses)}
+        onImport={(validRows: ValidatedLevelRow[]) => {
+          const map = new Map<string, NivelId>();
+          validRows.forEach((r) => {
+            if (r.nivelId) map.set(r.negocioId, r.nivelId);
+          });
+          updateState((prev) => ({
+            ...prev,
+            businesses: prev.businesses.map((b) => {
+              const nextNivel = map.get(b.id);
+              if (!nextNivel) return b;
+              const rule = prev.levels.find((l) => l.nivelId === nextNivel);
+              const meta = rule?.metasPorTipo[b.tipo]?.unidadesAnio ?? b.metaAnualUnidades;
+              return { ...b, nivelId: nextNivel, metaAnualUnidades: meta };
+            }),
+          }));
+          addAudit(
+            'Negocios y niveles',
+            'Carga masiva de niveles',
+            `Actualizados ${map.size} negocios desde carga masiva (.csv/.xlsx).`
+          );
+          showToast('exito', 'Niveles actualizados', `Se actualizaron ${map.size} negocios válidos.`);
+        }}
+      />
     </div>
   );
 }
