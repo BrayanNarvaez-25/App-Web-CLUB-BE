@@ -1,10 +1,11 @@
 import { Award, Edit3, Plus, Save } from 'lucide-react';
 import { useState } from 'react';
-import { formatNumber } from '../constants';
-import { useApp } from '../store/AppContext';
-import { BatteryPointRule, PointCategory } from '../types';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
+import { formatNumber } from '../constants';
+import { validatePointAdjustment } from '../domain/participants';
+import { useApp } from '../store/AppContext';
+import { BatteryPointRule, PointCategory } from '../types';
 
 export function PuntosModule() {
   const { state, updateState, addAudit, showToast, guardWrite, usuarioActual } = useApp();
@@ -17,10 +18,15 @@ export function PuntosModule() {
   const [catDesc, setCatDesc] = useState('');
 
   const [adjOpen, setAdjOpen] = useState(false);
+  const [adjCedula, setAdjCedula] = useState(state.dependents[0]?.cedula ?? '');
   const [adjDepId, setAdjDepId] = useState(state.dependents[0]?.id ?? 'dep-01');
   const [adjPuntos, setAdjPuntos] = useState(100);
   const [adjMotivo, setAdjMotivo] = useState('');
   const [adjError, setAdjError] = useState('');
+
+  const selectedAdjDep =
+    state.dependents.find((d) => d.cedula === adjCedula.trim()) ??
+    state.dependents.find((d) => d.id === adjDepId);
 
   const openRule = (r: BatteryPointRule) => {
     if (!guardWrite('editar puntos por batería')) return;
@@ -76,18 +82,19 @@ export function PuntosModule() {
   };
 
   const submitAdjustment = () => {
-    if (!adjMotivo.trim()) {
-      setAdjError('Debes indicar el motivo del ajuste manual.');
+    const dep = selectedAdjDep;
+    if (!dep) {
+      setAdjError('No se encontró un participante con esa cédula.');
       return;
     }
     const pts = Number(adjPuntos);
-    if (!pts || Number.isNaN(pts)) {
-      setAdjError('Ingresa una cantidad de puntos distinta de cero.');
+    const check = validatePointAdjustment(dep, pts, adjMotivo);
+    if (!check.ok || check.nextSaldo === undefined || check.nextPeriodo === undefined) {
+      setAdjError(check.error ?? 'Ajuste inválido.');
       return;
     }
-    const dep = state.dependents.find((d) => d.id === adjDepId);
-    if (!dep) return;
 
+    const prevSaldo = dep.saldo;
     const nuevoAjuste = {
       id: `aju-${Date.now()}`,
       fecha: '2026-12-21',
@@ -102,11 +109,7 @@ export function PuntosModule() {
       ...prev,
       dependents: prev.dependents.map((d) =>
         d.id === dep.id
-          ? {
-              ...d,
-              saldo: Math.max(0, d.saldo + pts),
-              puntosPeriodo: Math.max(0, d.puntosPeriodo + pts),
-            }
+          ? { ...d, saldo: check.nextSaldo!, puntosPeriodo: check.nextPeriodo! }
           : d
       ),
       adjustments: [nuevoAjuste, ...prev.adjustments],
@@ -115,7 +118,7 @@ export function PuntosModule() {
     addAudit(
       'Puntos y categorías',
       'Ajuste manual',
-      `${pts > 0 ? '+' : ''}${pts} pts a ${dep.nombre}. Motivo: ${adjMotivo.trim()}`
+      `${dep.nombre} (${dep.cedula}): ${pts > 0 ? '+' : ''}${pts} pts (saldo previo ${prevSaldo} -> nuevo ${check.nextSaldo}). Motivo: ${adjMotivo.trim()}`
     );
     showToast(
       'exito',
@@ -413,8 +416,14 @@ export function PuntosModule() {
             </button>
             <button
               type="button"
+              disabled={
+                !adjMotivo.trim() ||
+                !selectedAdjDep ||
+                !Number(adjPuntos) ||
+                selectedAdjDep.saldo + Number(adjPuntos) < 0
+              }
               onClick={submitAdjustment}
-              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold cursor-pointer"
+              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] disabled:opacity-40 text-white text-[16px] font-semibold cursor-pointer disabled:cursor-not-allowed"
             >
               Aplicar ajuste
             </button>
@@ -423,15 +432,35 @@ export function PuntosModule() {
       >
         <div className="space-y-4">
           <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">
+              Buscar por cédula
+            </label>
+            <input
+              value={adjCedula}
+              onChange={(e) => {
+                const val = e.target.value;
+                setAdjCedula(val);
+                const match = state.dependents.find((d) => d.cedula === val.trim());
+                if (match) setAdjDepId(match.id);
+              }}
+              placeholder="Ej.: 9900001000"
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
+            />
+          </div>
+          <div>
             <label className="block text-[13px] font-semibold text-black mb-1">Participante</label>
             <select
-              value={adjDepId}
-              onChange={(e) => setAdjDepId(e.target.value)}
+              value={selectedAdjDep?.id ?? adjDepId}
+              onChange={(e) => {
+                setAdjDepId(e.target.value);
+                const match = state.dependents.find((d) => d.id === e.target.value);
+                if (match) setAdjCedula(match.cedula);
+              }}
               className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[16px]"
             >
               {state.dependents.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.nombre} (Saldo: {formatNumber(d.saldo)} pts)
+                  {d.cedula} · {d.nombre} (Saldo: {formatNumber(d.saldo)} pts)
                 </option>
               ))}
             </select>
@@ -444,6 +473,11 @@ export function PuntosModule() {
               onChange={(e) => setAdjPuntos(Number(e.target.value))}
               className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px] tabular-nums"
             />
+            {selectedAdjDep && selectedAdjDep.saldo + Number(adjPuntos) < 0 && (
+              <p className="text-[12px] font-semibold text-[#B91C1C] mt-1">
+                El saldo no puede quedar negativo (saldo actual: {formatNumber(selectedAdjDep.saldo)} pts).
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-[13px] font-semibold text-black mb-1">Motivo obligatorio</label>

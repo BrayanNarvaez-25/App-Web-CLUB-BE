@@ -42,6 +42,7 @@ export function inferStatusTone(label: string): StatusTone {
     low.includes('anulad') ||
     low.includes('cancelad') ||
     low.includes('inactiv') ||
+    low.includes('bloquead') ||
     low.includes('rechazad') ||
     low.includes('reemplazo') ||
     low.includes('error')

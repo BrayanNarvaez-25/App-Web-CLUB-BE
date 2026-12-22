@@ -1,56 +1,61 @@
-import { Award, BatteryCharging, Download, GraduationCap, Package, Users } from 'lucide-react';
+import { Award, BatteryCharging, Download, FileSpreadsheet, GraduationCap, Package, Users } from 'lucide-react';
+import { PageHeader } from '../components/ui/PageHeader';
 import { exportToCsv, formatNumber } from '../constants';
 import { useApp } from '../store/AppContext';
-import { PageHeader } from '../components/ui/PageHeader';
+import { exportToXlsx } from '../utils/spreadsheet';
 
 export function ReportesModule() {
   const { state, addAudit, showToast } = useApp();
 
-  const downloadReport = (key: string) => {
+  const downloadReport = (key: string, format: 'csv' | 'xlsx' = 'csv') => {
+    const exporter = format === 'xlsx' ? exportToXlsx : exportToCsv;
+    const ext = format === 'xlsx' ? 'xlsx' : 'csv';
+    const label = format === 'xlsx' ? 'Excel' : 'CSV';
+
     if (key === 'participantes') {
-      exportToCsv(
-        'reporte-participantes.csv',
+      exporter(
+        `reporte-participantes-saldos.${ext}`,
         ['Cédula', 'Nombre', 'Correo', 'Tipo', 'Estado', 'Saldo', 'Puntos periodo', 'Activaciones', 'Último ingreso'],
         state.dependents.map((d) => [
           d.cedula, d.nombre, d.correo, d.tipo, d.estado, d.saldo, d.puntosPeriodo, d.activaciones, d.ultimoIngreso,
         ])
       );
-      addAudit('Reportes', 'Descarga CSV', 'Exportado reporte de participantes.');
-      showToast('exito', 'CSV generado', 'Se descargó reporte-participantes.csv');
+      addAudit('Reportes', `Descarga ${label}`, `Exportado reporte de participantes y saldos (.${ext}).`);
+      showToast('exito', `${label} generado`, `Se descargó reporte-participantes-saldos.${ext}`);
     } else if (key === 'garantias') {
-      exportToCsv(
-        'reporte-garantias.csv',
+      exporter(
+        `reporte-garantias.${ext}`,
         ['Código', 'Fecha', 'Serie', 'Tipo batería', 'Participante', 'Negocio', 'Puntos', 'Estado'],
         state.warranties.map((w) => [
           w.codigo, w.fecha, w.serieBateria, w.tipoBateria, w.dependienteNombre, w.negocioNombre, w.puntosOtorgados, w.estado,
         ])
       );
-      addAudit('Reportes', 'Descarga CSV', 'Exportado reporte de garantías.');
-      showToast('exito', 'CSV generado', 'Se descargó reporte-garantias.csv');
+      addAudit('Reportes', `Descarga ${label}`, `Exportado reporte de garantías (.${ext}).`);
+      showToast('exito', `${label} generado`, `Se descargó reporte-garantias.${ext}`);
     } else if (key === 'puntos') {
-      exportToCsv(
-        'reporte-puntos-ajustes.csv',
+      exporter(
+        `reporte-puntos-ajustes.${ext}`,
         ['Fecha', 'Participante', 'Puntos', 'Motivo', 'Responsable'],
         state.adjustments.map((a) => [a.fecha, a.dependienteNombre, a.puntos, a.motivo, a.usuario])
       );
-      addAudit('Reportes', 'Descarga CSV', 'Exportado reporte de ajustes y movimientos de puntos.');
-      showToast('exito', 'CSV generado', 'Se descargó reporte-puntos-ajustes.csv');
+      addAudit('Reportes', `Descarga ${label}`, `Exportado reporte de ajustes y movimientos de puntos (.${ext}).`);
+      showToast('exito', `${label} generado`, `Se descargó reporte-puntos-ajustes.${ext}`);
     } else if (key === 'canjes') {
-      exportToCsv(
-        'reporte-canjes.csv',
+      exporter(
+        `reporte-canjes.${ext}`,
         ['Pedido', 'Fecha', 'Dependiente', 'Premio', 'Puntos', 'Estado', 'Guía'],
         state.redemptions.map((c) => [c.pedido, c.fecha, c.dependienteNombre, c.premio, c.puntos, c.estado, c.guia])
       );
-      addAudit('Reportes', 'Descarga CSV', 'Exportado reporte de canjes.');
-      showToast('exito', 'CSV generado', 'Se descargó reporte-canjes.csv');
+      addAudit('Reportes', `Descarga ${label}`, `Exportado reporte de canjes (.${ext}).`);
+      showToast('exito', `${label} generado`, `Se descargó reporte-canjes.${ext}`);
     } else if (key === 'examenes') {
-      exportToCsv(
-        'reporte-examenes.csv',
+      exporter(
+        `reporte-examenes.${ext}`,
         ['Título', 'Mes', 'Inscritos', 'Aprobados', 'Puntaje mínimo', 'Estado'],
         state.trainings.map((t) => [t.titulo, t.mes, t.inscritos, t.aprobados, t.puntajeMinimo, t.estado])
       );
-      addAudit('Reportes', 'Descarga CSV', 'Exportado reporte de exámenes y capacitaciones.');
-      showToast('exito', 'CSV generado', 'Se descargó reporte-examenes.csv');
+      addAudit('Reportes', `Descarga ${label}`, `Exportado reporte de exámenes y capacitaciones (.${ext}).`);
+      showToast('exito', `${label} generado`, `Se descargó reporte-examenes.${ext}`);
     }
   };
 
@@ -122,14 +127,24 @@ export function ReportesModule() {
                 </h3>
                 <p className="text-[14px] text-[#55585E] mt-1.5 leading-relaxed">{rep.descripcion}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => downloadReport(rep.key)}
-                className="min-h-[44px] w-full rounded-[8px] bg-black hover:bg-[#1C1C20] text-white text-[14px] font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <Download className="w-4 h-4 text-[#FDB71A]" strokeWidth={1.75} />
-                <span>Descargar CSV</span>
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => downloadReport(rep.key, 'csv')}
+                  className="min-h-[44px] rounded-[8px] bg-black hover:bg-[#1C1C20] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-4 h-4 text-[#FDB71A]" strokeWidth={1.75} />
+                  <span>CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => downloadReport(rep.key, 'xlsx')}
+                  className="min-h-[44px] rounded-[8px] border border-[#C7C9C8] bg-white hover:bg-[#F4F5F7] text-black text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-4 h-4 text-[#15803D]" strokeWidth={1.75} />
+                  <span>Excel (.xlsx)</span>
+                </button>
+              </div>
             </article>
           );
         })}
