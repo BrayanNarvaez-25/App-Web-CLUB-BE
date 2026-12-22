@@ -2,6 +2,14 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-22
+
+### Changed
+- Actualizados textos del recorrido demo (`DemoTour.tsx`) para reflejar carga masiva `.csv`/`.xlsx`, desbloqueo de participantes, campañas por evento y anulación de garantías con motivo obligatorio y liberación de serie.
+
+### Added
+- Suite de regresión integral (`tests/regression.test.ts`) validando los 4 roles contra los 22 módulos, ausencia total de emojis y eliminación de nombres heredados en todo `src/`.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added
