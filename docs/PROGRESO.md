@@ -1,0 +1,10 @@
+# Progreso de implementación — Backoffice Club de la Energía
+
+| Fase | Estado | Rama | Tag | Notas |
+|---|---|---|---|---|
+| Fase 0 · Reconocimiento y línea base | En progreso | `chore/fase-00-reconocimiento` | `v0.1.0` | Línea base `baseline-prototipo` creada; documentación y pruebas mínimas en curso |
+| Fase 1 · Maestros: módulos, perfiles y beneficios | Pendiente | `feat/fase-01-maestros` | `v0.2.0` | M1 a M6 |
+| Fase 2 · Participantes: desbloqueo y carga masiva | Pendiente | `feat/fase-02-participantes` | `v0.3.0` | P1 a P5 |
+| Fase 3 · Viajes y garantías | Pendiente | `feat/fase-03-viajes-garantias` | `v0.4.0` | V1, G1, G2 |
+| Fase 4 · Verificación de lo pendiente | Pendiente | `fix/fase-04-verificacion` | `v0.5.0` | Revisión integral de módulos y permisos |
+| Fase 5 · Cierre y regresión | Pendiente | `chore/fase-05-cierre` | `v0.6.0` | Regresión por 4 roles, tour demo y cierre |
