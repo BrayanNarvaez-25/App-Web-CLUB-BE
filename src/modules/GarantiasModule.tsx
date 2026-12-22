@@ -18,21 +18,28 @@ export function GarantiasModule() {
   const [tab, setTab] = useState<'garantias' | 'mantenimientos'>('garantias');
   const [distFilter, setDistFilter] = useState('Todos');
   const [tipoFilter, setTipoFilter] = useState('Todos');
+  const [estadoFilter, setEstadoFilter] = useState('Todos');
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
 
   const [voidTarget, setVoidTarget] = useState<Warranty | null>(null);
   const [motivo, setMotivo] = useState('');
 
+  const enRevisionCount = useMemo(
+    () => state.warranties.filter((w) => w.estado === 'En revisión').length,
+    [state.warranties]
+  );
+
   const warrantiesFiltered = useMemo(() => {
     return state.warranties.filter((w) => {
       if (distFilter !== 'Todos' && w.negocioId !== distFilter) return false;
       if (tipoFilter !== 'Todos' && w.tipoBateria !== tipoFilter) return false;
+      if (estadoFilter !== 'Todos' && w.estado !== estadoFilter) return false;
       if (desde && w.fecha < desde) return false;
       if (hasta && w.fecha > hasta) return false;
       return true;
     });
-  }, [state.warranties, distFilter, tipoFilter, desde, hasta]);
+  }, [state.warranties, distFilter, tipoFilter, estadoFilter, desde, hasta]);
 
   const maintFiltered = useMemo(() => {
     return state.maintenances.filter((m) => {
@@ -245,6 +252,23 @@ export function GarantiasModule() {
     </>
   );
 
+  const warrantyFilters = (
+    <>
+      <select
+        aria-label="Filtrar por estado de garantía"
+        value={estadoFilter}
+        onChange={(e) => setEstadoFilter(e.target.value)}
+        className="min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] font-medium text-black"
+      >
+        <option value="Todos">Todos los estados</option>
+        <option value="En revisión">En revisión ({enRevisionCount})</option>
+        <option value="Vigente">Vigente</option>
+        <option value="Anulada">Anulada</option>
+      </select>
+      {filters}
+    </>
+  );
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -280,11 +304,11 @@ export function GarantiasModule() {
           <DataTable
             data={warrantiesFiltered}
             columns={warrantyCols}
-            searchPlaceholder="Buscar por código, serie o participante..."
-            searchKeys={(w) => `${w.codigo} ${w.serieBateria} ${w.dependienteNombre} ${w.negocioNombre}`}
+            searchPlaceholder="Buscar por código, serie, participante o estado..."
+            searchKeys={(w) => `${w.codigo} ${w.serieBateria} ${w.dependienteNombre} ${w.negocioNombre} ${w.estado}`}
             csvFilename="garantias-club-energia.csv"
             onExportCsv={() => addAudit('Garantías y mantenimientos', 'Exportar CSV', `Exportadas ${warrantiesFiltered.length} garantías.`)}
-            filterSlot={filters}
+            filterSlot={warrantyFilters}
             cardTitle={(w) => w.codigo}
             cardSubtitle={(w) => `${w.dependienteNombre} · ${w.negocioNombre}`}
             rowActions={(w) => (
