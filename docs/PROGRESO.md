@@ -8,6 +8,12 @@
 | Fase 3 · Viajes y garantías | Completada | `feat/fase-03-viajes-garantias` | `v0.4.0` | V1, G1 y G2 completados: postulaciones/cupos, motivo obligatorio (>=10) y liberación de serie |
 | Fase 4 · Verificación de lo pendiente | Completada | `fix/fase-04-verificacion` | `v0.5.0` | Verificados y completados los 12 puntos pendientes (ver detalle abajo) |
 | Fase 5 · Cierre y regresión | Completada | `chore/fase-05-cierre` | `v0.6.0` | Regresión integral de 4 roles, tour demo actualizado, 21/21 pruebas y build en verde |
+| Fase B0 · Reconocimiento Beneficios | Completada | `chore/fase-b0-reconocimiento` | `v0.7.0` | `docs/CAMBIOS-BENEFICIOS.md`, `docs/MAPA-BENEFICIOS.md`, `AGENTS.md` y scopes commit-msg |
+| Fase B1 · Dominio Beneficios | Pendiente | `feat/fase-b1-dominio` | `v0.8.0` | Contrato, semilla B10 y reglas puras con pruebas |
+| Fase B2 · Plan y montos | Pendiente | `feat/fase-b2-plan-montos` | `v0.9.0` | B1 y B2: montos por nivel, editor de plan y retiro de unidades |
+| Fase B3 · Ejecución y locales | Pendiente | `feat/fase-b3-ejecucion` | `v0.10.0` | B3, B4 y B5: registro por local, anulación con motivo y vista por local |
+| Fase B4 · Campañas, cierre y reporte | Pendiente | `feat/fase-b4-cierre-reporte` | `v0.11.0` | B6-B9: campañas, cierre de periodo, reporte CSV/Excel y permisos |
+| Fase B7 · Cierre Beneficios | Pendiente | `chore/fase-b7-cierre` | `v0.12.0` | Recorrido demo (3 pasos), auditoría y regresión final |
 
 ## Registro de verificación · Fase 4
 

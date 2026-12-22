@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-22
+
+### Added
+- Documentación de reconocimiento de Beneficios (`docs/CAMBIOS-BENEFICIOS.md`, `docs/MAPA-BENEFICIOS.md`), reglas en `AGENTS.md` y alcances `ejecucion` y `periodos` en `.githooks/commit-msg` (Fase B0).
+
 ## [0.6.0] - 2026-12-22
 
 ### Changed

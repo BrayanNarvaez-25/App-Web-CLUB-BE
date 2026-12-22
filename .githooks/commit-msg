@@ -13,7 +13,7 @@ if (firstLine.startsWith('Merge ')) {
 }
 
 const pattern =
-  /^(feat|fix|refactor|style|test|docs|chore|build|ci|perf)\((dependientes|modulos|perfiles|beneficios|viajes|garantias|auditoria|permisos|segmentos|comunicaciones|reportes|dominio|repo)\): [a-z0-9][^\r\n]*$/;
+  /^(feat|fix|refactor|style|test|docs|chore|build|ci|perf)\((dependientes|modulos|perfiles|beneficios|ejecucion|periodos|viajes|garantias|auditoria|permisos|segmentos|comunicaciones|reportes|dominio|repo)\): [a-z0-9][^\r\n]*$/;
 
 if (!pattern.test(firstLine) || firstLine.endsWith('.') || firstLine.length > 72) {
   console.error(
