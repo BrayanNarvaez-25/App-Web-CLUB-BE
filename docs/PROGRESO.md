@@ -12,7 +12,7 @@
 | Fase B1 · Dominio Beneficios | Completada | `feat/fase-b1-dominio` | `v0.8.0` | Contrato, semilla B10 y reglas puras con pruebas en verde |
 | Fase B2 · Plan y montos | Completada | `feat/fase-b2-plan-montos` | `v0.9.0` | B1 y B2: montos por nivel, editor de plan validado y retiro de unidades |
 | Fase B3 · Ejecución y locales | Completada | `feat/fase-b3-ejecucion` | `v0.10.0` | B3, B4 y B5: registro por local con evidencia, anulación con motivo y vista por local |
-| Fase B4 · Campañas, cierre y reporte | Pendiente | `feat/fase-b4-cierre-reporte` | `v0.11.0` | B6-B9: campañas, cierre de periodo, reporte CSV/Excel y permisos |
+| Fase B4 · Campañas, cierre y reporte | Completada | `feat/fase-b4-cierre-reporte` | `v0.11.0` | B6-B9: campañas con ventana de ajuste, cierre de periodo, reporte CSV/Excel + gráfico y permisos |
 | Fase B7 · Cierre Beneficios | Pendiente | `chore/fase-b7-cierre` | `v0.12.0` | Recorrido demo (3 pasos), auditoría y regresión final |
 
 ## Registro de verificación · Fase 4

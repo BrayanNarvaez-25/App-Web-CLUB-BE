@@ -2,6 +2,11 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.11.0] - 2026-12-22
+
+### Added
+- Pestañas `Campañas` (`CampanasTab.tsx`), `Cierre de periodo` (`CierrePeriodoTab.tsx`) y `Reporte` (`ReporteBeneficiosTab.tsx`) con bloqueo de campañas en periodo abierto, cierre/reapertura por Administrador con traslado de saldo, gráfico de barras y exportación CSV y Excel (B6–B9, Fase B4).
+
 ## [0.10.0] - 2026-12-22
 
 ### Added
