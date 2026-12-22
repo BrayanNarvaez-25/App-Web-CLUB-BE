@@ -1,14 +1,16 @@
 import { Edit3, Plane } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { formatNumber } from '../constants';
-import { useApp } from '../store/AppContext';
-import { TripGoal } from '../types';
+import { TripApplicationsTab } from '../components/trips/TripApplicationsTab';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { formatNumber } from '../constants';
+import { useApp } from '../store/AppContext';
+import { TripGoal } from '../types';
 
 export function ViajesModule() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
+  const [activeTab, setActiveTab] = useState<'avance' | 'postulaciones'>('avance');
   const [destinoFilter, setDestinoFilter] = useState('Todos');
   const [editGoal, setEditGoal] = useState<TripGoal | null>(null);
   const [newMeta, setNewMeta] = useState(2400);
@@ -72,8 +74,34 @@ export function ViajesModule() {
       <PageHeader
         title="Viajes e incentivos anuales"
         meta="Programa de puntos · Vigencia 2026"
-        description="Seguimiento de meta anual, compras acumuladas, sobrecumplimiento y avance por destino. La meta es editable por cliente."
+        description="Seguimiento de meta anual, compras acumuladas, sobrecumplimiento, postulaciones y cupos por destino."
       />
+
+      <div className="inline-flex p-1 rounded-[10px] bg-white border border-[#C7C9C8]/70 gap-1">
+        <button
+          type="button"
+          onClick={() => setActiveTab('avance')}
+          className={`min-h-[42px] px-4 rounded-[8px] text-[14px] font-bold transition-colors cursor-pointer ${
+            activeTab === 'avance' ? 'bg-black text-white' : 'text-[#55585E] hover:text-black'
+          }`}
+        >
+          Avance por cliente ({state.trips.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('postulaciones')}
+          className={`min-h-[42px] px-4 rounded-[8px] text-[14px] font-bold transition-colors cursor-pointer ${
+            activeTab === 'postulaciones' ? 'bg-black text-white' : 'text-[#55585E] hover:text-black'
+          }`}
+        >
+          Postulaciones ({state.tripApplications.length})
+        </button>
+      </div>
+
+      {activeTab === 'postulaciones' ? (
+        <TripApplicationsTab />
+      ) : (
+        <>
 
       {/* Resumen por destino */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -189,6 +217,8 @@ export function ViajesModule() {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       <Modal
         open={Boolean(editGoal)}

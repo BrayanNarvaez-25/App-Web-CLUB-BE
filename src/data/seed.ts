@@ -21,6 +21,8 @@ import {
   SystemSettings,
   TipoNegocio,
   Training,
+  TripApplication,
+  TripDestinationQuota,
   TripGoal,
   Warranty,
 } from '../types';
@@ -234,6 +236,7 @@ function buildWarranties(): Warranty[] {
       negocioNombre: biz.nombre,
       puntosOtorgados: rule.puntosBase * rule.factor,
       estado,
+      serieEstado: estado === 'Anulada' ? 'Liberada' : 'Registrada',
       motivoAnulacion: estado === 'Anulada' ? 'Serie duplicada detectada en verificación técnica.' : undefined,
     });
   }
@@ -303,6 +306,19 @@ const TRIPS: TripGoal[] = [
   { id: 'via-06', destino: 'Galápagos Ejecutiva 2027', negocioId: 'neg-10', negocioNombre: BUSINESSES[9].nombre, metaAnual: 2420, compras: 2460, vigencia: '2026', estado: 'Clasificado' },
   { id: 'via-07', destino: 'Panamá Comercial 2027', negocioId: 'neg-06', negocioNombre: BUSINESSES[5].nombre, metaAnual: 2200, compras: 2110, vigencia: '2026', estado: 'En camino' },
   { id: 'via-08', destino: 'Galápagos Ejecutiva 2027', negocioId: 'neg-08', negocioNombre: BUSINESSES[7].nombre, metaAnual: 2200, compras: 1940, vigencia: '2026', estado: 'Pendiente' },
+];
+
+const TRIP_QUOTAS: TripDestinationQuota[] = [
+  { destino: 'Cartagena de Indias 2027', cupoMaximo: 2 },
+  { destino: 'Panamá Comercial 2027', cupoMaximo: 2 },
+  { destino: 'Galápagos Ejecutiva 2027', cupoMaximo: 1 },
+];
+
+const TRIP_APPLICATIONS: TripApplication[] = [
+  { id: 'post-01', negocioId: 'neg-01', negocioNombre: BUSINESSES[0].nombre, destino: 'Cartagena de Indias 2027', fecha: '2026-12-12', estado: 'Confirmada', comentario: 'Meta anual superada al 104 %. Pasajeros validados.' },
+  { id: 'post-02', negocioId: 'neg-02', negocioNombre: BUSINESSES[1].nombre, destino: 'Cartagena de Indias 2027', fecha: '2026-12-16', estado: 'En revisión', comentario: 'Verificando documentación de acompañante.' },
+  { id: 'post-03', negocioId: 'neg-05', negocioNombre: BUSINESSES[4].nombre, destino: 'Panamá Comercial 2027', fecha: '2026-12-18', estado: 'Postulada', comentario: 'Postulación ingresada por representante comercial.' },
+  { id: 'post-04', negocioId: 'neg-10', negocioNombre: BUSINESSES[9].nombre, destino: 'Galápagos Ejecutiva 2027', fecha: '2026-12-19', estado: 'Confirmada', comentario: 'Cupo confirmado tras cierre de compras del periodo.' },
 ];
 
 const TRAININGS: Training[] = [
@@ -440,6 +456,8 @@ export function createSeedState(): AppState {
     adjustments: ADJUSTMENTS,
     accelerators: ACCELERATORS,
     trips: TRIPS,
+    tripApplications: TRIP_APPLICATIONS,
+    tripQuotas: TRIP_QUOTAS,
     trainings: TRAININGS,
     redemptions: REDEMPTIONS,
     warranties: buildWarranties(),

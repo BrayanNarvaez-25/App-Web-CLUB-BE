@@ -19,6 +19,7 @@ export function inferStatusTone(label: string): StatusTone {
     low.includes('aprobad') ||
     low.includes('publicada') ||
     low.includes('enviada') ||
+    low.includes('confirmada') ||
     low.includes('clasificado')
   ) {
     return 'exito';
@@ -49,7 +50,13 @@ export function inferStatusTone(label: string): StatusTone {
   ) {
     return 'error';
   }
-  if (low.includes('despachado') || low.includes('borrador') || low.includes('personalizado')) {
+  if (
+    low.includes('despachado') ||
+    low.includes('borrador') ||
+    low.includes('personalizado') ||
+    low.includes('postulada') ||
+    low.includes('liberada')
+  ) {
     return 'info';
   }
   return 'neutro';
