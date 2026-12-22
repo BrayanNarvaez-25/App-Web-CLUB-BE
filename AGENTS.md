@@ -19,3 +19,9 @@ Este es un proyecto EXISTENTE. Lee `docs/CAMBIOS.md` antes de actuar.
 - No dejar bloques comentados, código muerto, TODOs sin ticket ni `console.log` de depuración.
 - Extraer piezas de UI reutilizables en `src/components/ui/` sin acoplarlas a lógica de negocio del dominio.
 - No agregar dependencias innecesarias ni abstracciones especulativas (YAGNI).
+
+## Reglas para Beneficios (Spec 3)
+- Lee `docs/CAMBIOS-BENEFICIOS.md` antes de modificar Beneficios.
+- Reemplaza solo la pantalla y la lógica de Beneficios; conserva `Solicitudes`, `Auditoría` y permisos.
+- Usa el contrato exacto de la sección 4 (`PlanBeneficios`, `MontoPorNivel`, `Local`, `Periodo`, `Campana`, `Ejecucion`).
+- Todo cambio de datos en Beneficios queda en Auditoría con valores previos y nuevos.
