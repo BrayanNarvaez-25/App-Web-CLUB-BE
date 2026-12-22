@@ -20,7 +20,27 @@ export function AceleradoresModule() {
     estado: 'Programado',
     destacado: false,
   });
+  const [audienceMode, setAudienceMode] = useState<'todos' | 'tipo' | 'perfil' | 'nivel' | 'cedula'>('todos');
+  const [audienceValue, setAudienceValue] = useState('');
   const [error, setError] = useState('');
+
+  const computeReach = (mode: typeof audienceMode, value: string): number => {
+    const activeDeps = state.dependents.filter((d) => d.estado === 'Activo');
+    if (mode === 'todos') return activeDeps.length;
+    if (mode === 'tipo') return activeDeps.filter((d) => d.tipo === value).length;
+    if (mode === 'perfil') return activeDeps.filter((d) => d.perfilId === value).length;
+    if (mode === 'nivel') {
+      const bizIds = new Set(state.businesses.filter((b) => b.nivelId === value).map((b) => b.id));
+      return activeDeps.filter((d) => bizIds.has(d.negocioId)).length;
+    }
+    const cedulas = value
+      .split(/[\s,;]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return activeDeps.filter((d) => cedulas.includes(d.cedula)).length;
+  };
+
+  const estimatedReach = computeReach(audienceMode, audienceValue);
 
   const openCreate = () => {
     if (!guardWrite('crear un acelerador')) return;
@@ -241,12 +261,105 @@ export function AceleradoresModule() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[13px] font-semibold text-black mb-1">Dirigido a</label>
-              <input
-                value={form.dirigidoA}
-                onChange={(e) => setForm({ ...form, dirigidoA: e.target.value })}
-                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[16px]"
-              />
+              <label className="block text-[13px] font-semibold text-black mb-1">Segmentación de público</label>
+              <select
+                value={audienceMode}
+                onChange={(e) => {
+                  const mode = e.target.value as typeof audienceMode;
+                  setAudienceMode(mode);
+                  if (mode === 'todos') {
+                    setAudienceValue('');
+                    setForm({ ...form, dirigidoA: 'Todos los participantes activos' });
+                  } else if (mode === 'tipo') {
+                    setAudienceValue('Dependiente');
+                    setForm({ ...form, dirigidoA: 'Tipo: Dependiente' });
+                  } else if (mode === 'perfil') {
+                    const first = state.profiles[0];
+                    setAudienceValue(first?.id ?? '');
+                    setForm({ ...form, dirigidoA: `Perfil: ${first?.nombre ?? ''}` });
+                  } else if (mode === 'nivel') {
+                    setAudienceValue('oro');
+                    setForm({ ...form, dirigidoA: 'Nivel: Oro' });
+                  } else {
+                    setAudienceValue('');
+                    setForm({ ...form, dirigidoA: 'Por cédula específica' });
+                  }
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+              >
+                <option value="todos">Todos los participantes</option>
+                <option value="tipo">Por tipo</option>
+                <option value="perfil">Por perfil</option>
+                <option value="nivel">Por nivel</option>
+                <option value="cedula">Por cédula(s)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">Valor de público</label>
+              {audienceMode === 'todos' && (
+                <input
+                  value={form.dirigidoA}
+                  onChange={(e) => setForm({ ...form, dirigidoA: e.target.value })}
+                  className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px]"
+                />
+              )}
+              {audienceMode === 'tipo' && (
+                <select
+                  value={audienceValue}
+                  onChange={(e) => {
+                    setAudienceValue(e.target.value);
+                    setForm({ ...form, dirigidoA: `Tipo: ${e.target.value}` });
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+                >
+                  <option value="Dependiente">Dependiente</option>
+                  <option value="Subdistribuidor">Subdistribuidor</option>
+                </select>
+              )}
+              {audienceMode === 'perfil' && (
+                <select
+                  value={audienceValue}
+                  onChange={(e) => {
+                    setAudienceValue(e.target.value);
+                    const p = state.profiles.find((item) => item.id === e.target.value);
+                    setForm({ ...form, dirigidoA: `Perfil: ${p?.nombre ?? e.target.value}` });
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+                >
+                  {state.profiles.map((p) => (
+                    <option key={p.id} value={p.id}>{p.nombre}</option>
+                  ))}
+                </select>
+              )}
+              {audienceMode === 'nivel' && (
+                <select
+                  value={audienceValue}
+                  onChange={(e) => {
+                    setAudienceValue(e.target.value);
+                    const l = state.levels.find((item) => item.nivelId === e.target.value);
+                    setForm({ ...form, dirigidoA: `Nivel: ${l?.nombre ?? e.target.value}` });
+                  }}
+                  className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+                >
+                  {state.levels.map((l) => (
+                    <option key={l.nivelId} value={l.nivelId}>{l.nombre}</option>
+                  ))}
+                </select>
+              )}
+              {audienceMode === 'cedula' && (
+                <input
+                  value={audienceValue}
+                  onChange={(e) => {
+                    setAudienceValue(e.target.value);
+                    setForm({ ...form, dirigidoA: `Cédulas: ${e.target.value}` });
+                  }}
+                  placeholder="9900001000, 9900001001"
+                  className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px] tabular-nums"
+                />
+              )}
+            </div>
+            <div className="sm:col-span-2 p-3 rounded-[10px] bg-[#FDB71A]/20 text-black text-[13px] font-semibold">
+              Alcance estimado en tiempo real: <span className="tabular-nums font-extrabold">{estimatedReach}</span> participantes activos.
             </div>
             <div>
               <label className="block text-[13px] font-semibold text-black mb-1">Multiplicador</label>

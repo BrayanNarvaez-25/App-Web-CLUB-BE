@@ -1,15 +1,19 @@
-import { Award, GraduationCap, Plus, Video } from 'lucide-react';
+import { Award, Download, GraduationCap, Plus, Save, Video } from 'lucide-react';
 import { useState } from 'react';
-import { useApp } from '../store/AppContext';
-import { Training } from '../types';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { exportToCsv } from '../constants';
+import { useApp } from '../store/AppContext';
+import { Training } from '../types';
 
 export function CapacitacionesModule() {
   const { state, updateState, addAudit, showToast, guardWrite } = useApp();
   const [certPreview, setCertPreview] = useState<Training | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [firmante, setFirmante] = useState(state.settings.certificadoFirmante);
+  const [cargo, setCargo] = useState(state.settings.certificadoCargo);
+  const [prefijo, setPrefijo] = useState(state.settings.certificadoPrefijoFolio);
   const [form, setForm] = useState({
     titulo: '',
     mes: 'Febrero 2027',
@@ -18,6 +22,40 @@ export function CapacitacionesModule() {
     puntajeMinimo: 80,
     descripcion: '',
   });
+
+  const totalInscritos = state.trainings.reduce((s, t) => s + t.inscritos, 0);
+  const totalAprobados = state.trainings.reduce((s, t) => s + t.aprobados, 0);
+  const tasaAprobacion = totalInscritos > 0 ? Math.round((totalAprobados / totalInscritos) * 100) : 0;
+
+  const saveCertConfig = () => {
+    if (!guardWrite('editar datos del certificado')) return;
+    const prev = state.settings;
+    updateState((s) => ({
+      ...s,
+      settings: {
+        ...s.settings,
+        certificadoFirmante: firmante.trim() || prev.certificadoFirmante,
+        certificadoCargo: cargo.trim() || prev.certificadoCargo,
+        certificadoPrefijoFolio: prefijo.trim() || prev.certificadoPrefijoFolio,
+      },
+    }));
+    addAudit(
+      'Capacitaciones',
+      'Configuración certificado',
+      `Certificado actualizado: firmante "${prev.certificadoFirmante}" -> "${firmante.trim()}", prefijo "${prev.certificadoPrefijoFolio}" -> "${prefijo.trim()}".`
+    );
+    showToast('exito', 'Certificado actualizado', 'Los cambios ya se muestran en la vista previa.');
+  };
+
+  const handleExport = () => {
+    exportToCsv(
+      'capacitaciones-indicadores.csv',
+      ['Título', 'Mes', 'Inscritos', 'Aprobados', 'Puntaje mínimo', 'Estado'],
+      state.trainings.map((t) => [t.titulo, t.mes, t.inscritos, t.aprobados, t.puntajeMinimo, t.estado])
+    );
+    addAudit('Capacitaciones', 'Exportar CSV', `Exportadas ${state.trainings.length} capacitaciones.`);
+    showToast('exito', 'CSV generado', 'capacitaciones-indicadores.csv');
+  };
 
   const togglePublish = (t: Training) => {
     if (!guardWrite('publicar o despublicar capacitaciones')) return;
@@ -62,27 +100,105 @@ export function CapacitacionesModule() {
         meta={`Programa de puntos · Máx. ${state.settings.reintentosExamen} reintentos (desde Configuración)`}
         description="Videos técnicos, exámenes mensuales y certificados digitales. Las capacitaciones no otorgan puntos."
         actions={
-          <button
-            type="button"
-            onClick={() => {
-              if (!guardWrite('crear una capacitación')) return;
-              setCreateOpen(true);
-            }}
-            className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold inline-flex items-center gap-2 cursor-pointer"
-          >
-            <Plus className="w-5 h-5" strokeWidth={1.75} />
-            <span>Nueva capacitación</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleExport}
+              className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white hover:bg-[#F4F5F7] text-[14px] font-semibold text-black inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" strokeWidth={1.75} />
+              <span>Exportar CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!guardWrite('crear una capacitación')) return;
+                setCreateOpen(true);
+              }}
+              className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Plus className="w-5 h-5" strokeWidth={1.75} />
+              <span>Nueva capacitación</span>
+            </button>
+          </div>
         }
       />
 
-      <div className="bg-black text-white rounded-[14px] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-4 shadow-sm">
+          <p className="text-[12px] font-semibold text-[#55585E]">Inscritos acumulados</p>
+          <p className="font-display text-[32px] font-extrabold text-black tabular-nums">{totalInscritos}</p>
+        </div>
+        <div className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-4 shadow-sm">
+          <p className="text-[12px] font-semibold text-[#55585E]">Participantes aprobados</p>
+          <p className="font-display text-[32px] font-extrabold text-[#15803D] tabular-nums">{totalAprobados}</p>
+        </div>
+        <div className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-4 shadow-sm">
+          <p className="text-[12px] font-semibold text-[#55585E]">Tasa global de aprobación</p>
+          <p className="font-display text-[32px] font-extrabold text-black tabular-nums">{tasaAprobacion} %</p>
+        </div>
+      </div>
+
+      <div className="bg-black text-white rounded-[14px] px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-2.5 text-[14px]">
           <GraduationCap className="w-5 h-5 text-[#FDB71A] shrink-0" strokeWidth={1.75} />
           <span className="font-semibold">Regla del programa:</span>
           <span className="text-white/85">Los exámenes aprobados emiten certificado digital y no suman puntos.</span>
         </div>
+        <label className="inline-flex items-center gap-2.5 text-[13px] font-semibold shrink-0 opacity-85">
+          <span>Puntos por capacitación</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={false}
+            disabled
+            className="relative inline-flex h-6 w-11 items-center rounded-full bg-[#55585E] cursor-not-allowed"
+          >
+            <span className="inline-block h-4 w-4 translate-x-1 rounded-full bg-white" />
+          </button>
+          <span className="text-[11px] uppercase tracking-wide text-[#FDB71A]">Desactivado</span>
+        </label>
       </div>
+
+      <section className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-5 shadow-sm space-y-3">
+        <h3 className="font-display text-[20px] font-bold text-black">
+          Configuración del certificado digital
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div>
+            <label className="block text-[12px] font-semibold text-[#55585E] mb-1">Firmante</label>
+            <input
+              value={firmante}
+              onChange={(e) => setFirmante(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[#55585E] mb-1">Cargo</label>
+            <input
+              value={cargo}
+              onChange={(e) => setCargo(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[12px] font-semibold text-[#55585E] mb-1">Prefijo de folio</label>
+            <input
+              value={prefijo}
+              onChange={(e) => setPrefijo(e.target.value)}
+              className="w-full min-h-[42px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={saveCertConfig}
+            className="min-h-[42px] px-4 rounded-[8px] bg-black hover:bg-[#1C1C20] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Save className="w-4 h-4 text-[#FDB71A]" strokeWidth={1.75} />
+            <span>Guardar certificado</span>
+          </button>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {state.trainings.map((t) => {
@@ -178,6 +294,11 @@ export function CapacitacionesModule() {
             <p className="text-[13px] text-black font-semibold mt-5 tabular-nums">
               {certPreview.mes} · Duración {certPreview.duracionMin} min · Puntaje mínimo {certPreview.puntajeMinimo} %
             </p>
+            <div className="mt-5 pt-4 border-t border-[#C7C9C8]/70 text-[12px] text-[#55585E] space-y-0.5">
+              <p className="font-bold text-black">{state.settings.certificadoFirmante}</p>
+              <p>{state.settings.certificadoCargo}</p>
+              <p className="tabular-nums font-semibold">Folio: {state.settings.certificadoPrefijoFolio}-0001</p>
+            </div>
           </div>
         )}
       </Modal>

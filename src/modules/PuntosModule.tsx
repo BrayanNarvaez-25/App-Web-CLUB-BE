@@ -23,6 +23,28 @@ export function PuntosModule() {
   const [adjPuntos, setAdjPuntos] = useState(100);
   const [adjMotivo, setAdjMotivo] = useState('');
   const [adjError, setAdjError] = useState('');
+  const [fechaVenc, setFechaVenc] = useState(state.settings.fechaVencimientoPuntos);
+  const [fechaReinicio, setFechaReinicio] = useState(state.settings.fechaReinicioMetas);
+
+  const saveCycleDates = () => {
+    if (!guardWrite('editar fechas de vigencia y reinicio')) return;
+    const prevVenc = state.settings.fechaVencimientoPuntos;
+    const prevReinicio = state.settings.fechaReinicioMetas;
+    updateState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        fechaVencimientoPuntos: fechaVenc,
+        fechaReinicioMetas: fechaReinicio,
+      },
+    }));
+    addAudit(
+      'Puntos y categorías',
+      'Fechas de ciclo',
+      `Vencimiento puntos: ${prevVenc} -> ${fechaVenc}; Reinicio de metas: ${prevReinicio} -> ${fechaReinicio}.`
+    );
+    showToast('exito', 'Fechas actualizadas', 'El cambio aplica desde la siguiente activación.');
+  };
 
   const selectedAdjDep =
     state.dependents.find((d) => d.cedula === adjCedula.trim()) ??
@@ -154,6 +176,46 @@ export function PuntosModule() {
       />
 
       {/* Puntos por batería */}
+      <section className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-5 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1">
+            <div>
+              <label className="block text-[12px] font-semibold text-[#55585E] mb-1">
+                Fecha de vencimiento de puntos
+              </label>
+              <input
+                type="date"
+                value={fechaVenc}
+                onChange={(e) => setFechaVenc(e.target.value)}
+                className="w-full min-h-[42px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[#55585E] mb-1">
+                Fecha de reinicio de metas
+              </label>
+              <input
+                type="date"
+                value={fechaReinicio}
+                onChange={(e) => setFechaReinicio(e.target.value)}
+                className="w-full min-h-[42px] px-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={saveCycleDates}
+            className="min-h-[42px] px-4 rounded-[8px] bg-black hover:bg-[#1C1C20] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          >
+            <Save className="w-4 h-4 text-[#FDB71A]" strokeWidth={1.75} />
+            <span>Guardar fechas</span>
+          </button>
+        </div>
+        <p className="text-[12px] text-[#55585E] mt-2">
+          Aviso: cualquier cambio de parámetros en puntos o fechas aplica desde la siguiente activación.
+        </p>
+      </section>
+
       <section
         data-tour="puntos-baterias"
         className="bg-white rounded-[14px] border border-[#C7C9C8]/70 shadow-sm overflow-hidden"
@@ -345,6 +407,9 @@ export function PuntosModule() {
           <div className="p-3 rounded-[8px] bg-[#FDB71A]/20 text-black text-[14px] font-semibold tabular-nums">
             Puntos acreditados por garantía: {Math.round(rulePuntos * ruleFactor)} pts
           </div>
+          <p className="text-[12px] font-semibold text-[#55585E]">
+            Este cambio aplica desde la siguiente activación (no modifica puntos ya acreditados).
+          </p>
         </div>
       </Modal>
 

@@ -1,11 +1,12 @@
-import { Edit3, Save } from 'lucide-react';
+import { Edit3, Plus, Save } from 'lucide-react';
 import { useState } from 'react';
-import { formatCurrency, formatNumber } from '../constants';
-import { useApp } from '../store/AppContext';
-import { LevelRule, TipoNegocio } from '../types';
+import { SegmentRulesCards } from '../components/masters/SegmentRulesCards';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
+import { formatCurrency, formatNumber } from '../constants';
+import { useApp } from '../store/AppContext';
+import { LevelRule, NivelId, SegmentDefinition, TipoNegocio } from '../types';
 
 const TIPOS: TipoNegocio[] = ['Distribuidor', 'Mayorista', 'Detallista'];
 
@@ -14,6 +15,83 @@ export function SegmentosModule() {
   const [editLevel, setEditLevel] = useState<LevelRule | null>(null);
   const [presupuesto, setPresupuesto] = useState(0);
   const [metasDraft, setMetasDraft] = useState<LevelRule['metasPorTipo'] | null>(null);
+
+  const [newTypeOpen, setNewTypeOpen] = useState(false);
+  const [newTypeForm, setNewTypeForm] = useState({
+    grupo: 'Clientes' as SegmentDefinition['grupo'],
+    nombre: '',
+    descripcion: '',
+    perfilId: state.profiles[0]?.id ?? 'perf-distribuidor',
+  });
+
+  const [newLevelOpen, setNewLevelOpen] = useState(false);
+  const [newLevelForm, setNewLevelForm] = useState({
+    nombre: '',
+    presupuestoAnual: 35000,
+    unidades: 3000,
+    porcentaje: 92,
+  });
+
+  const handleCreateType = () => {
+    if (!newTypeForm.nombre.trim()) return;
+    const created: SegmentDefinition = {
+      id: `seg-${Date.now()}`,
+      grupo: newTypeForm.grupo,
+      nombre: newTypeForm.nombre.trim(),
+      descripcion: newTypeForm.descripcion.trim() || 'Tipo comercial configurado en Maestros.',
+      perfilId: newTypeForm.perfilId,
+      activo: true,
+    };
+    updateState((prev) => ({ ...prev, segments: [...prev.segments, created] }));
+    addAudit(
+      'Segmentos, tipos y niveles',
+      'Alta de tipo',
+      `Creado tipo "${created.nombre}" en segmento ${created.grupo} con perfil ${created.perfilId}.`
+    );
+    showToast('exito', 'Tipo creado', created.nombre);
+    setNewTypeOpen(false);
+    setNewTypeForm({ grupo: 'Clientes', nombre: '', descripcion: '', perfilId: state.profiles[0]?.id ?? 'perf-distribuidor' });
+  };
+
+  const handleCreateLevel = () => {
+    if (!newLevelForm.nombre.trim()) return;
+    const created: LevelRule = {
+      nivelId: newLevelForm.nombre.trim().toLowerCase().replace(/\s+/g, '_') as NivelId,
+      nombre: newLevelForm.nombre.trim(),
+      orden: state.levels.length + 1,
+      presupuestoAnual: Number(newLevelForm.presupuestoAnual) || 10000,
+      metasPorTipo: {
+        Distribuidor: { unidadesAnio: Number(newLevelForm.unidades) || 2500, porcentajeRegistroMin: Number(newLevelForm.porcentaje) || 85 },
+        Mayorista: { unidadesAnio: Number(newLevelForm.unidades) || 2500, porcentajeRegistroMin: Number(newLevelForm.porcentaje) || 85 },
+        Detallista: { unidadesAnio: Number(newLevelForm.unidades) || 2500, porcentajeRegistroMin: Number(newLevelForm.porcentaje) || 85 },
+      },
+    };
+    updateState((prev) => ({ ...prev, levels: [...prev.levels, created] }));
+    addAudit(
+      'Segmentos, tipos y niveles',
+      'Alta de nivel',
+      `Creado nivel "${created.nombre}" con presupuesto ${formatCurrency(created.presupuestoAnual)}.`
+    );
+    showToast('exito', 'Nivel creado', created.nombre);
+    setNewLevelOpen(false);
+    setNewLevelForm({ nombre: '', presupuestoAnual: 35000, unidades: 3000, porcentaje: 92 });
+  };
+
+  const assignProfileToSegment = (seg: SegmentDefinition, nextProfileId: string) => {
+    if (!guardWrite('asignar perfil a un tipo')) return;
+    const prevProf = state.profiles.find((p) => p.id === seg.perfilId)?.nombre ?? 'Sin asignar';
+    const nextProf = state.profiles.find((p) => p.id === nextProfileId)?.nombre ?? nextProfileId;
+    updateState((prev) => ({
+      ...prev,
+      segments: prev.segments.map((s) => (s.id === seg.id ? { ...s, perfilId: nextProfileId } : s)),
+    }));
+    addAudit(
+      'Segmentos, tipos y niveles',
+      'Asignación de perfil',
+      `Tipo "${seg.nombre}": perfil previo "${prevProf}" -> nuevo "${nextProf}".`
+    );
+    showToast('exito', 'Perfil asignado', `${seg.nombre} -> ${nextProf}`);
+  };
 
   const openEditLevel = (lvl: LevelRule) => {
     if (!guardWrite('editar metas de nivel')) return;
@@ -69,7 +147,33 @@ export function SegmentosModule() {
       <PageHeader
         title="Segmentos, tipos y niveles"
         meta="Maestros"
-        description="Estructura comercial de Dependientes y Clientes, junto con presupuestos y metas anuales por tipo de negocio."
+        description="Estructura comercial de Dependientes y Clientes, presupuestos, reglas de beneficios y metas por tipo de negocio."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!guardWrite('crear un tipo')) return;
+                setNewTypeOpen(true);
+              }}
+              className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white hover:bg-[#F4F5F7] text-[14px] font-semibold text-black inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>Nuevo tipo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (!guardWrite('crear un nivel')) return;
+                setNewLevelOpen(true);
+              }}
+              className="min-h-[44px] px-4 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[14px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.75} />
+              <span>Nuevo nivel</span>
+            </button>
+          </div>
+        }
       />
 
       {/* Segmentos */}
@@ -83,18 +187,33 @@ export function SegmentosModule() {
               {state.segments
                 .filter((s) => s.grupo === grupo)
                 .map((seg) => (
-                  <div key={seg.id} className="py-3 flex items-start justify-between gap-3">
+                  <div key={seg.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <p className="font-bold text-black text-[15px]">{seg.nombre}</p>
                       <p className="text-[13px] text-[#55585E] mt-0.5">{seg.descripcion}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleSegment(seg.id)}
-                      className="shrink-0 min-h-[36px] px-2.5 rounded-[8px] border border-[#C7C9C8]/80 bg-white hover:bg-[#F4F5F7] cursor-pointer"
-                    >
-                      <StatusLabel label={seg.activo ? 'Activo' : 'Inactivo'} />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        aria-label={`Perfil asignado a ${seg.nombre}`}
+                        value={seg.perfilId ?? ''}
+                        onChange={(e) => assignProfileToSegment(seg, e.target.value)}
+                        className="min-h-[36px] px-2.5 rounded-[8px] border border-[#C7C9C8] bg-white text-[12px] font-semibold text-black"
+                      >
+                        <option value="">Sin perfil</option>
+                        {state.profiles.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.nombre}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => toggleSegment(seg.id)}
+                        className="min-h-[36px] px-2.5 rounded-[8px] border border-[#C7C9C8]/80 bg-white hover:bg-[#F4F5F7] cursor-pointer"
+                      >
+                        <StatusLabel label={seg.activo ? 'Activo' : 'Inactivo'} />
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -153,6 +272,127 @@ export function SegmentosModule() {
           </table>
         </div>
       </section>
+
+      <SegmentRulesCards />
+
+      <Modal
+        open={newTypeOpen}
+        onClose={() => setNewTypeOpen(false)}
+        title="Nuevo tipo de participante o negocio"
+        size="sm"
+        footer={
+          <>
+            <button type="button" onClick={() => setNewTypeOpen(false)} className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] font-semibold cursor-pointer">
+              Cancelar
+            </button>
+            <button type="button" onClick={handleCreateType} className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold cursor-pointer">
+              Crear tipo
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Segmento</label>
+            <select
+              value={newTypeForm.grupo}
+              onChange={(e) => setNewTypeForm({ ...newTypeForm, grupo: e.target.value as SegmentDefinition['grupo'] })}
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+            >
+              <option value="Dependientes">Dependientes</option>
+              <option value="Clientes">Clientes</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Nombre del tipo</label>
+            <input
+              value={newTypeForm.nombre}
+              onChange={(e) => setNewTypeForm({ ...newTypeForm, nombre: e.target.value })}
+              placeholder="Ej.: Flota corporativa"
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Perfil asignado</label>
+            <select
+              value={newTypeForm.perfilId}
+              onChange={(e) => setNewTypeForm({ ...newTypeForm, perfilId: e.target.value })}
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[15px]"
+            >
+              {state.profiles.map((p) => (
+                <option key={p.id} value={p.id}>{p.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Descripción</label>
+            <textarea
+              rows={2}
+              value={newTypeForm.descripcion}
+              onChange={(e) => setNewTypeForm({ ...newTypeForm, descripcion: e.target.value })}
+              className="w-full p-3 rounded-[8px] border border-[#C7C9C8] text-[14px]"
+            />
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={newLevelOpen}
+        onClose={() => setNewLevelOpen(false)}
+        title="Nuevo nivel comercial"
+        size="sm"
+        footer={
+          <>
+            <button type="button" onClick={() => setNewLevelOpen(false)} className="min-h-[44px] px-4 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] font-semibold cursor-pointer">
+              Cancelar
+            </button>
+            <button type="button" onClick={handleCreateLevel} className="min-h-[44px] px-5 rounded-[8px] bg-[#E30613] hover:bg-[#BC0510] text-white text-[16px] font-semibold cursor-pointer">
+              Crear nivel
+            </button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Nombre del nivel</label>
+            <input
+              value={newLevelForm.nombre}
+              onChange={(e) => setNewLevelForm({ ...newLevelForm, nombre: e.target.value })}
+              placeholder="Ej.: Platino"
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px]"
+            />
+          </div>
+          <div>
+            <label className="block text-[13px] font-semibold text-black mb-1">Presupuesto anual (USD)</label>
+            <input
+              type="number"
+              value={newLevelForm.presupuestoAnual}
+              onChange={(e) => setNewLevelForm({ ...newLevelForm, presupuestoAnual: Number(e.target.value) })}
+              className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px] tabular-nums"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">Unidades / año</label>
+              <input
+                type="number"
+                value={newLevelForm.unidades}
+                onChange={(e) => setNewLevelForm({ ...newLevelForm, unidades: Number(e.target.value) })}
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px] tabular-nums"
+              />
+            </div>
+            <div>
+              <label className="block text-[13px] font-semibold text-black mb-1">% mínimo reg.</label>
+              <input
+                type="number"
+                value={newLevelForm.porcentaje}
+                onChange={(e) => setNewLevelForm({ ...newLevelForm, porcentaje: Number(e.target.value) })}
+                className="w-full min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] text-[15px] tabular-nums"
+              />
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         open={Boolean(editLevel && metasDraft)}

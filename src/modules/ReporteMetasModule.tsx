@@ -40,10 +40,21 @@ export function ReporteMetasModule() {
   const handleExport = () => {
     exportToCsv(
       `reporte-metas-${mesFilter.replace(' ', '-').toLowerCase()}.csv`,
-      ['Negocio', 'Tipo', 'Nivel', 'Mes', 'Meta activación', 'Real activación', 'Meta comercial', 'Real comercial'],
-      rows.map((r) => [
-        r.negocioNombre, r.tipo, NIVEL_LABELS[r.nivelId], r.mes, r.metaActivacion, r.realActivacion, r.metaComercial, r.realComercial,
-      ])
+      ['Negocio', 'Tipo', 'Nivel', 'Mes', 'Meta activación', 'Real activación', 'Meta comercial', 'Real comercial', 'Estado'],
+      rows.map((r) => {
+        const cumple = r.realActivacion >= r.metaActivacion && r.realComercial >= r.metaComercial;
+        return [
+          r.negocioNombre,
+          r.tipo,
+          NIVEL_LABELS[r.nivelId],
+          r.mes,
+          r.metaActivacion,
+          r.realActivacion,
+          r.metaComercial,
+          r.realComercial,
+          cumple ? 'Cumple' : 'No cumple',
+        ];
+      })
     );
     addAudit('Reporte de metas', 'Exportar CSV', `Exportadas metas de ${mesFilter}.`);
   };
@@ -117,8 +128,8 @@ export function ReporteMetasModule() {
         </div>
       </section>
 
-      {/* Tabla */}
-      <div className="bg-white rounded-[14px] border border-[#C7C9C8]/70 shadow-sm overflow-hidden">
+      {/* Tabla escritorio + tarjetas móvil */}
+      <div className="hidden md:block bg-white rounded-[14px] border border-[#C7C9C8]/70 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[14px]">
             <thead>
@@ -135,6 +146,7 @@ export function ReporteMetasModule() {
             <tbody className="divide-y divide-[#C7C9C8]/50">
               {rows.map((r) => {
                 const pct = Math.round((r.realComercial / Math.max(1, r.metaComercial)) * 100);
+                const cumple = r.realActivacion >= r.metaActivacion && r.realComercial >= r.metaComercial;
                 return (
                   <tr key={r.id}>
                     <td className="px-4 py-3 font-semibold text-black">{r.negocioNombre}</td>
@@ -145,8 +157,8 @@ export function ReporteMetasModule() {
                     <td className="px-4 py-3 text-right tabular-nums font-bold">{formatNumber(r.realComercial)}</td>
                     <td className="px-4 py-3">
                       <StatusLabel
-                        label={`${pct} %`}
-                        tone={pct >= 100 ? 'exito' : pct >= 88 ? 'advertencia' : 'error'}
+                        label={cumple ? `Cumple (${pct} %)` : `No cumple (${pct} %)`}
+                        tone={cumple ? 'exito' : 'error'}
                       />
                     </td>
                   </tr>
@@ -155,6 +167,31 @@ export function ReporteMetasModule() {
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div className="md:hidden space-y-3">
+        {rows.map((r) => {
+          const pct = Math.round((r.realComercial / Math.max(1, r.metaComercial)) * 100);
+          const cumple = r.realActivacion >= r.metaActivacion && r.realComercial >= r.metaComercial;
+          return (
+            <article key={r.id} className="bg-white rounded-[14px] border border-[#C7C9C8]/70 p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="font-bold text-black">{r.negocioNombre}</p>
+                  <p className="text-[12px] text-[#55585E]">{r.tipo} · {NIVEL_LABELS[r.nivelId]}</p>
+                </div>
+                <StatusLabel
+                  label={cumple ? `Cumple (${pct} %)` : `No cumple (${pct} %)`}
+                  tone={cumple ? 'exito' : 'error'}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-[12px] pt-2 border-t border-[#C7C9C8]/50">
+                <span>Activación: <strong>{formatNumber(r.realActivacion)}</strong> / {formatNumber(r.metaActivacion)}</span>
+                <span>Comercial: <strong>{formatNumber(r.realComercial)}</strong> / {formatNumber(r.metaComercial)}</span>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </div>
   );
