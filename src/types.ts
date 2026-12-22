@@ -206,6 +206,17 @@ export interface Campaign {
   abiertos: number;
   clics: number;
   bajas: number;
+  modoEnvio?: 'Inmediato' | 'Programado' | 'Diferido';
+  limiteFrecuencia?: string;
+  reintentos?: number;
+}
+
+export interface AutomatedMessage {
+  id: string;
+  nombre: string;
+  evento: string;
+  canal: 'Correo' | 'SMS' | 'WhatsApp';
+  activo: boolean;
 }
 
 export interface PushNotificationItem {
@@ -254,6 +265,7 @@ export interface SegmentDefinition {
   grupo: 'Dependientes' | 'Clientes';
   nombre: string;
   descripcion: string;
+  perfilId?: string;
   activo: boolean;
 }
 
@@ -341,10 +353,23 @@ export interface AuditEntry {
 }
 
 export interface SystemSettings {
+  valorPuntoUsd: number;
   plazoEntregaDias: number;
   reintentosExamen: number;
   vencimientoPuntosMeses: number;
   intentosFallidosBloqueo: number;
+  duracionSesionMin: number;
+  estadosCanje: string[];
+  fechaVencimientoPuntos: string;
+  fechaReinicioMetas: string;
+  certificadoFirmante: string;
+  certificadoCargo: string;
+  certificadoPrefijoFolio: string;
+  puntosPorCapacitacion: boolean;
+  porcentajePresupuestoDependientes: number;
+  reglaBeneficiosMetaActivacion: number;
+  reglaBeneficiosMetaComercial: number;
+  reglaBeneficiosMesesConsecutivos: number;
   correoSoporte: string;
   telefonoSoporte: string;
   whatsappSoporte: string;
@@ -367,6 +392,7 @@ export interface AppState {
   warranties: Warranty[];
   maintenances: Maintenance[];
   campaigns: Campaign[];
+  automatedMessages: AutomatedMessage[];
   pushNotifications: PushNotificationItem[];
   legalDocuments: LegalDocument[];
   faqs: FaqItem[];

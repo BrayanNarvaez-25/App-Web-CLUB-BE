@@ -2,6 +2,22 @@
 
 Todos los cambios relevantes de este proyecto se documentan en este archivo siguiendo [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Semantic Versioning](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-22
+
+### Added
+- Comunicaciones ampliado a 5 pestañas (`Campañas`, `Eventos` con 7 mensajes automáticos con interruptor, `Plantillas` con vista previa multimedia, `Seguimiento` y `Consentimiento y baja`) y creación de campañas por 8 eventos con modo de envío, frecuencia y reintentos.
+- Segmentos con alta de nuevos tipos y niveles, asignación de perfil por tipo, cálculo de presupuesto de dependientes (1,5 % de ventas) y reglas de activación de beneficios.
+- Capacitaciones con configuración de certificado (firmante, cargo, prefijo de folio), indicadores, exportación CSV e interruptor `Puntos por capacitación` desactivado.
+- Aceleradores con segmentación por tipo, perfil, nivel o cédula y cálculo de alcance en tiempo real.
+- Puntos con fechas editables de vencimiento y reinicio de metas y aviso `aplica desde la siguiente activación`.
+- Canjes con filtros por usuario, premio y fechas; Analítica del catálogo con selector de periodo a 7, 30 y 90 días.
+- Configuración ampliada con valor del punto, intentos fallidos antes del bloqueo, duración de sesión y estados del canje.
+- Pruebas de matriz de permisos y parámetros operativos (`tests/verification.test.ts`).
+
+### Changed
+- Contenidos permite editar directamente el WhatsApp oficial de soporte con registro en Auditoría.
+- Reporte de metas muestra `Cumple` / `No cumple` en tabla, CSV y tarjetas móviles.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

@@ -2,6 +2,7 @@ import {
   Accelerator,
   AppState,
   AuditEntry,
+  AutomatedMessage,
   BatteryCode,
   BatteryPointRule,
   Business,
@@ -51,11 +52,11 @@ const CATEGORIES: PointCategory[] = [
 ];
 
 const SEGMENTS: SegmentDefinition[] = [
-  { id: 'seg-dep', grupo: 'Dependientes', nombre: 'Dependiente', descripcion: 'Personal de mostrador y asesores de venta en tienda.', activo: true },
-  { id: 'seg-sub', grupo: 'Dependientes', nombre: 'Subdistribuidor', descripcion: 'Comercializadores independientes vinculados a un distribuidor.', activo: true },
-  { id: 'seg-dis', grupo: 'Clientes', nombre: 'Distribuidor', descripcion: 'Socios estratégicos con cobertura zonal y múltiples sucursales.', activo: true },
-  { id: 'seg-may', grupo: 'Clientes', nombre: 'Mayorista', descripcion: 'Clientes de alto volumen enfocados en abastecimiento regional.', activo: true },
-  { id: 'seg-det', grupo: 'Clientes', nombre: 'Detallista', descripcion: 'Puntos de venta especializados y talleres automotrices.', activo: true },
+  { id: 'seg-dep', grupo: 'Dependientes', nombre: 'Dependiente', descripcion: 'Personal de mostrador y asesores de venta en tienda.', perfilId: 'perf-dependiente', activo: true },
+  { id: 'seg-sub', grupo: 'Dependientes', nombre: 'Subdistribuidor', descripcion: 'Comercializadores independientes vinculados a un distribuidor.', perfilId: 'perf-subdistribuidor', activo: true },
+  { id: 'seg-dis', grupo: 'Clientes', nombre: 'Distribuidor', descripcion: 'Socios estratégicos con cobertura zonal y múltiples sucursales.', perfilId: 'perf-distribuidor', activo: true },
+  { id: 'seg-may', grupo: 'Clientes', nombre: 'Mayorista', descripcion: 'Clientes de alto volumen enfocados en abastecimiento regional.', perfilId: 'perf-mayorista', activo: true },
+  { id: 'seg-det', grupo: 'Clientes', nombre: 'Detallista', descripcion: 'Puntos de venta especializados y talleres automotrices.', perfilId: 'perf-detallista', activo: true },
 ];
 
 const LEVELS: LevelRule[] = [
@@ -435,11 +436,34 @@ const AUDIT_LOGS: AuditEntry[] = [
   { id: 'aud-05', fecha: '2026-12-17 09:50', usuario: 'Valeria Salazar', rol: 'administrador', modulo: 'Maestros · Niveles', accion: 'Actualización', detalle: 'Revisado presupuesto anual de nivel Diamante ($28.000).' },
 ];
 
+const AUTOMATED_MESSAGES: AutomatedMessage[] = [
+  { id: 'auto-1', nombre: 'Bienvenida al Club', evento: 'Primer ingreso', canal: 'Correo', activo: true },
+  { id: 'auto-2', nombre: 'Recuperación de clave', evento: 'Solicitud de restablecimiento', canal: 'Correo', activo: true },
+  { id: 'auto-3', nombre: 'Comprobante de canje', evento: 'Canje', canal: 'Correo', activo: true },
+  { id: 'auto-4', nombre: 'Felicitación de cumpleaños', evento: 'Cumpleaños', canal: 'WhatsApp', activo: true },
+  { id: 'auto-5', nombre: 'Confirmación al cliente final', evento: 'Activación', canal: 'WhatsApp', activo: true },
+  { id: 'auto-6', nombre: 'Acreditación de puntos', evento: 'Activación', canal: 'SMS', activo: true },
+  { id: 'auto-7', nombre: 'Estado de cuenta mensual', evento: 'Cierre de mes', canal: 'Correo', activo: false },
+];
+
 const SETTINGS: SystemSettings = {
+  valorPuntoUsd: 0.05,
   plazoEntregaDias: 7,
   reintentosExamen: 3,
   vencimientoPuntosMeses: 18,
   intentosFallidosBloqueo: 5,
+  duracionSesionMin: 30,
+  estadosCanje: ['Procesando', 'Despachado', 'Entregado', 'Cancelado'],
+  fechaVencimientoPuntos: '2027-06-30',
+  fechaReinicioMetas: '2027-01-01',
+  certificadoFirmante: 'Ing. Roberto Villacreses',
+  certificadoCargo: 'Gerente Nacional de Servicio Técnico',
+  certificadoPrefijoFolio: 'BE-CAP-2026',
+  puntosPorCapacitacion: false,
+  porcentajePresupuestoDependientes: 1.5,
+  reglaBeneficiosMetaActivacion: 80,
+  reglaBeneficiosMetaComercial: 85,
+  reglaBeneficiosMesesConsecutivos: 3,
   correoSoporte: 'soporte-club@baterias-demo.ec',
   telefonoSoporte: '(02) 000-4500',
   whatsappSoporte: '099-000-8800',
@@ -463,6 +487,7 @@ export function createSeedState(): AppState {
     warranties: buildWarranties(),
     maintenances: buildMaintenances(),
     campaigns: CAMPAIGNS,
+    automatedMessages: AUTOMATED_MESSAGES,
     pushNotifications: PUSH_NOTIFICATIONS,
     legalDocuments: LEGAL_DOCUMENTS,
     faqs: FAQS,

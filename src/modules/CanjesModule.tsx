@@ -11,14 +11,32 @@ import { StatusLabel } from '../components/ui/StatusLabel';
 export function CanjesModule() {
   const { state, addAudit } = useApp();
   const [estadoFilter, setEstadoFilter] = useState('Todos');
+  const [usuarioFilter, setUsuarioFilter] = useState('Todos');
+  const [premioFilter, setPremioFilter] = useState('Todos');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
   const [selected, setSelected] = useState<Redemption | null>(null);
+
+  const usuariosUnicos = useMemo(
+    () => Array.from(new Set(state.redemptions.map((c) => c.dependienteNombre))),
+    [state.redemptions]
+  );
+  const premiosUnicos = useMemo(
+    () => Array.from(new Set(state.redemptions.map((c) => c.premio))),
+    [state.redemptions]
+  );
 
   const filtered = useMemo(
     () =>
-      state.redemptions.filter(
-        (c) => estadoFilter === 'Todos' || c.estado === estadoFilter
-      ),
-    [state.redemptions, estadoFilter]
+      state.redemptions.filter((c) => {
+        if (estadoFilter !== 'Todos' && c.estado !== estadoFilter) return false;
+        if (usuarioFilter !== 'Todos' && c.dependienteNombre !== usuarioFilter) return false;
+        if (premioFilter !== 'Todos' && c.premio !== premioFilter) return false;
+        if (desde && c.fecha < desde) return false;
+        if (hasta && c.fecha > hasta) return false;
+        return true;
+      }),
+    [state.redemptions, estadoFilter, usuarioFilter, premioFilter, desde, hasta]
   );
 
   const columns: ColumnDef<Redemption>[] = [
@@ -111,18 +129,61 @@ export function CanjesModule() {
         cardTitle={(c) => `${c.pedido} · ${c.premio}`}
         cardSubtitle={(c) => `${c.dependienteNombre} · ${c.fecha}`}
         filterSlot={
-          <select
-            aria-label="Filtrar por estado"
-            value={estadoFilter}
-            onChange={(e) => setEstadoFilter(e.target.value)}
-            className="min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] text-black"
-          >
-            <option value="Todos">Todos los estados</option>
-            <option value="Procesando">Procesando</option>
-            <option value="Despachado">Despachado</option>
-            <option value="Entregado">Entregado</option>
-            <option value="Cancelado">Cancelado</option>
-          </select>
+          <>
+            <select
+              aria-label="Filtrar por estado"
+              value={estadoFilter}
+              onChange={(e) => setEstadoFilter(e.target.value)}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] text-black"
+            >
+              <option value="Todos">Todos los estados</option>
+              {state.settings.estadosCanje.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por usuario"
+              value={usuarioFilter}
+              onChange={(e) => setUsuarioFilter(e.target.value)}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] text-black max-w-[180px]"
+            >
+              <option value="Todos">Todos los usuarios</option>
+              {usuariosUnicos.map((u) => (
+                <option key={u} value={u}>
+                  {u}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filtrar por premio"
+              value={premioFilter}
+              onChange={(e) => setPremioFilter(e.target.value)}
+              className="min-h-[44px] px-3 rounded-[8px] border border-[#C7C9C8] bg-white text-[14px] text-black max-w-[190px]"
+            >
+              <option value="Todos">Todos los premios</option>
+              {premiosUnicos.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              aria-label="Fecha desde"
+              value={desde}
+              onChange={(e) => setDesde(e.target.value)}
+              className="min-h-[44px] px-2.5 rounded-[8px] border border-[#C7C9C8] bg-white text-[13px] text-black"
+            />
+            <input
+              type="date"
+              aria-label="Fecha hasta"
+              value={hasta}
+              onChange={(e) => setHasta(e.target.value)}
+              className="min-h-[44px] px-2.5 rounded-[8px] border border-[#C7C9C8] bg-white text-[13px] text-black"
+            />
+          </>
         }
         rowActions={(c) => (
           <button
