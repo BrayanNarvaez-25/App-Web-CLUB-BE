@@ -35,7 +35,7 @@ export function BeneficiosModule() {
         description="Asigna montos mensuales por nivel o cliente, registra ejecuciones por local, administra campañas, cierra periodos y exporta reportes."
       />
 
-      <div className="flex flex-wrap gap-2 border-b border-[#C7C9C8]/70 pb-3">
+      <div data-tour="beneficios-tabs" className="flex flex-wrap gap-2 border-b border-[#C7C9C8]/70 pb-3">
         {tabs
           .filter((t) => t.visible)
           .map((tab) => (
