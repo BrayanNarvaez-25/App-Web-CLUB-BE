@@ -161,6 +161,7 @@ function buildDependents(): Dependent[] {
     const biz = BUSINESSES[i % BUSINESSES.length];
     const cityStores = STORES_BY_CITY[biz.ciudad] ?? ['Matriz Principal'];
     const isPendingSub = i === 36 || i === 37 || i === 38;
+    const isBlocked = i === 28 || i === 31;
     const isInactive = i === 29 || i === 33;
     const isSub = isPendingSub || i % 6 === 0;
     const baseSaldo = 1200 + ((i * 735) % 12800);
@@ -188,7 +189,7 @@ function buildDependents(): Dependent[] {
       tienda: cityStores[i % cityStores.length],
       tipo: isSub ? 'Subdistribuidor' : 'Dependiente',
       perfilId,
-      estado: isPendingSub ? 'Pendiente' : isInactive ? 'Inactivo' : 'Activo',
+      estado: isPendingSub ? 'Pendiente' : isBlocked ? 'Bloqueado' : isInactive ? 'Inactivo' : 'Activo',
       saldo: baseSaldo,
       puntosPeriodo: periodo,
       activaciones,
@@ -422,6 +423,7 @@ const SETTINGS: SystemSettings = {
   plazoEntregaDias: 7,
   reintentosExamen: 3,
   vencimientoPuntosMeses: 18,
+  intentosFallidosBloqueo: 5,
   correoSoporte: 'soporte-club@baterias-demo.ec',
   telefonoSoporte: '(02) 000-4500',
   whatsappSoporte: '099-000-8800',

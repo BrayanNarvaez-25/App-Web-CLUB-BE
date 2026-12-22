@@ -3,7 +3,7 @@ import { canWrite, ROLE_META } from '../constants';
 import { createSeedState } from '../data/seed';
 import { AppState, AuditEntry, ModuleId, RoleId, ToastMessage } from '../types';
 
-const STORAGE_KEY = 'be_club_energia_backoffice_v2';
+const STORAGE_KEY = 'be_club_energia_backoffice_v3';
 
 interface AppContextValue {
   state: AppState;

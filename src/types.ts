@@ -42,7 +42,7 @@ export interface Dependent {
   tienda: string;
   tipo: SegmentoDependiente;
   perfilId: string;
-  estado: 'Activo' | 'Inactivo' | 'Pendiente';
+  estado: 'Activo' | 'Inactivo' | 'Pendiente' | 'Bloqueado';
   saldo: number;
   puntosPeriodo: number;
   activaciones: number;
@@ -326,6 +326,7 @@ export interface SystemSettings {
   plazoEntregaDias: number;
   reintentosExamen: number;
   vencimientoPuntosMeses: number;
+  intentosFallidosBloqueo: number;
   correoSoporte: string;
   telefonoSoporte: string;
   whatsappSoporte: string;
