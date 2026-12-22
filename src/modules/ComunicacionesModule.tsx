@@ -1,11 +1,9 @@
 import { Plus, Send } from 'lucide-react';
 import { useState } from 'react';
-import {
-  AutomatedEventsTab,
-  ConsentOptOutTab,
-  DeliveryTrackingTab,
-  TemplatesPreviewTab,
-} from '../components/communications/CommsSubTabs';
+import { AutomatedEventsTab } from '../components/communications/AutomatedEventsTab';
+import { ConsentOptOutTab } from '../components/communications/ConsentOptOutTab';
+import { DeliveryTrackingTab } from '../components/communications/DeliveryTrackingTab';
+import { TemplatesPreviewTab } from '../components/communications/TemplatesPreviewTab';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusLabel } from '../components/ui/StatusLabel';
