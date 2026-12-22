@@ -15,8 +15,8 @@ export function inferStatusTone(label: string): StatusTone {
   if (
     low.includes('activ') ||
     low.includes('vigente') ||
-    low.includes('entregado') ||
-    low.includes('aprobado') ||
+    low.includes('entregad') ||
+    low.includes('aprobad') ||
     low.includes('publicada') ||
     low.includes('enviada') ||
     low.includes('clasificado')
@@ -27,6 +27,8 @@ export function inferStatusTone(label: string): StatusTone {
     low.includes('pendiente') ||
     low.includes('revisión') ||
     low.includes('revision') ||
+    low.includes('evaluación') ||
+    low.includes('evaluacion') ||
     low.includes('procesando') ||
     low.includes('programada') ||
     low.includes('programado') ||
@@ -46,7 +48,7 @@ export function inferStatusTone(label: string): StatusTone {
   ) {
     return 'error';
   }
-  if (low.includes('despachado') || low.includes('borrador')) {
+  if (low.includes('despachado') || low.includes('borrador') || low.includes('personalizado')) {
     return 'info';
   }
   return 'neutro';

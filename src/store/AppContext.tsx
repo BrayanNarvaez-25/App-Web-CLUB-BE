@@ -3,7 +3,7 @@ import { canWrite, ROLE_META } from '../constants';
 import { createSeedState } from '../data/seed';
 import { AppState, AuditEntry, ModuleId, RoleId, ToastMessage } from '../types';
 
-const STORAGE_KEY = 'be_club_energia_backoffice_v1';
+const STORAGE_KEY = 'be_club_energia_backoffice_v2';
 
 interface AppContextValue {
   state: AppState;
@@ -29,7 +29,14 @@ function loadInitialState(): AppState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed && Array.isArray(parsed.dependents) && Array.isArray(parsed.businesses)) {
+      if (
+        parsed &&
+        Array.isArray(parsed.dependents) &&
+        Array.isArray(parsed.businesses) &&
+        Array.isArray(parsed.benefitRequests) &&
+        Array.isArray(parsed.appModules) &&
+        parsed.appModules.length >= 19
+      ) {
         return parsed;
       }
     }

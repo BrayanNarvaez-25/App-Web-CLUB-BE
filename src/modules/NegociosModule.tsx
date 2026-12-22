@@ -17,7 +17,7 @@ export function NegociosModule() {
   const [form, setForm] = useState({
     tipo: 'Distribuidor' as TipoNegocio,
     nivelId: 'oro' as NivelId,
-    perfilId: 'perf-cli-vip',
+    perfilId: 'perf-distribuidor',
     tiendas: 1,
   });
 

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { formatNumber } from '../constants';
+import { getDefaultBenefitsForUser, isCustomizedBenefitSet } from '../domain/masters';
 import { useApp } from '../store/AppContext';
 import { Dependent, SegmentoDependiente } from '../types';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -48,8 +49,8 @@ export function DependientesModule() {
     negocioId: state.businesses[0]?.id ?? 'neg-01',
     tienda: '',
     tipo: 'Dependiente' as SegmentoDependiente,
-    perfilId: state.profiles[0]?.id ?? 'perf-dep-est',
-    beneficiosIndividuales: ['ben-1', 'ben-2'] as string[],
+    perfilId: state.profiles[0]?.id ?? 'perf-dependiente',
+    beneficiosIndividuales: [] as string[],
   });
   const [formError, setFormError] = useState('');
 
@@ -79,20 +80,28 @@ export function DependientesModule() {
   const bizName = (id: string) => state.businesses.find((b) => b.id === id)?.nombre ?? '—';
   const profileName = (id: string) => state.profiles.find((p) => p.id === id)?.nombre ?? id;
 
+  const defaultBenefitsFor = (perfilId: string, negocioId: string) => {
+    const biz = state.businesses.find((b) => b.id === negocioId);
+    return getDefaultBenefitsForUser(state.benefits, perfilId, biz?.nivelId ?? 'bronce');
+  };
+
   const openCreate = () => {
     if (!guardWrite('dar de alta un dependiente')) return;
     setIsNew(true);
     setEditModal(null);
+    const defaultBizId = state.businesses[0]?.id ?? 'neg-01';
+    const defaultPerfilId =
+      state.profiles.find((p) => p.segmento === 'Dependientes')?.id ?? 'perf-dependiente';
     setForm({
       cedula: '',
       nombre: '',
       correo: '',
       telefono: '099-000-',
-      negocioId: state.businesses[0]?.id ?? 'neg-01',
+      negocioId: defaultBizId,
       tienda: 'Matriz Principal',
       tipo: 'Dependiente',
-      perfilId: state.profiles.find((p) => p.segmento === 'Dependientes')?.id ?? 'perf-dep-est',
-      beneficiosIndividuales: ['ben-1', 'ben-2'],
+      perfilId: defaultPerfilId,
+      beneficiosIndividuales: defaultBenefitsFor(defaultPerfilId, defaultBizId),
     });
     setFormError('');
     setEditModal({} as Dependent);
@@ -237,16 +246,19 @@ export function DependientesModule() {
   const handleImportValidCsv = () => {
     const valid = csvPreview.filter((r) => r.valido);
     if (valid.length === 0) return;
+    const defaultBizId = state.businesses[0]?.id ?? 'neg-01';
+    const defaultPerfilId = state.profiles[0]?.id ?? 'perf-dependiente';
+    const defaultBens = defaultBenefitsFor(defaultPerfilId, defaultBizId);
     const created: Dependent[] = valid.map((r, i) => ({
       id: `dep-csv-${Date.now()}-${i}`,
       cedula: r.cedula,
       nombre: r.nombre,
       correo: r.correo,
       telefono: '099-000-9900',
-      negocioId: state.businesses[0]?.id ?? 'neg-01',
+      negocioId: defaultBizId,
       tienda: r.tienda,
       tipo: 'Dependiente',
-      perfilId: state.profiles[0]?.id ?? 'perf-dep-est',
+      perfilId: defaultPerfilId,
       estado: 'Activo',
       saldo: 0,
       puntosPeriodo: 0,
@@ -254,7 +266,7 @@ export function DependientesModule() {
       ultimoIngreso: '2026-12-21',
       aceptaPush: true,
       aceptaComunicaciones: true,
-      beneficiosIndividuales: ['ben-1', 'ben-2'],
+      beneficiosIndividuales: defaultBens,
     }));
     updateState((prev) => ({ ...prev, dependents: [...created, ...prev.dependents] }));
     addAudit('Dependientes', 'Carga masiva CSV', `Importados ${created.length} dependientes válidos.`);
@@ -265,6 +277,9 @@ export function DependientesModule() {
 
   const saveIndividualBenefits = () => {
     if (!benefitTarget) return;
+    const prevCount = benefitTarget.beneficiosIndividuales.length;
+    const defaults = defaultBenefitsFor(benefitTarget.perfilId, benefitTarget.negocioId);
+    const customized = isCustomizedBenefitSet(selectedBenefits, defaults);
     updateState((prev) => ({
       ...prev,
       dependents: prev.dependents.map((d) =>
@@ -274,9 +289,13 @@ export function DependientesModule() {
     addAudit(
       'Dependientes',
       'Beneficios individuales',
-      `Actualizados ${selectedBenefits.length} beneficios para ${benefitTarget.nombre}.`
+      `${benefitTarget.nombre}: beneficios previos ${prevCount} -> nuevos ${selectedBenefits.length} (${customized ? 'Personalizado' : 'Estándar por perfil y nivel'}).`
     );
-    showToast('exito', 'Beneficios actualizados', benefitTarget.nombre);
+    showToast(
+      'exito',
+      'Beneficios actualizados',
+      customized ? `${benefitTarget.nombre} marcado como Personalizado.` : benefitTarget.nombre
+    );
     setBenefitTarget(null);
   };
 
@@ -318,7 +337,22 @@ export function DependientesModule() {
       key: 'perfil',
       header: 'Perfil',
       csvValue: (d) => profileName(d.perfilId),
-      render: (d) => <span className="text-[#55585E] text-[13px]">{profileName(d.perfilId)}</span>,
+      render: (d) => {
+        const customized = isCustomizedBenefitSet(
+          d.beneficiosIndividuales,
+          defaultBenefitsFor(d.perfilId, d.negocioId)
+        );
+        return (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[#55585E] text-[13px]">{profileName(d.perfilId)}</span>
+            {customized && (
+              <span className="inline-flex items-center px-2 py-0.5 rounded-[6px] bg-[#FDB71A] text-black text-[11px] font-bold">
+                Personalizado
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'estado',

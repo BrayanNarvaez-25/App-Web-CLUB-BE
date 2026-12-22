@@ -1,11 +1,9 @@
 import {
   Accelerator,
-  AppModuleMaster,
   AppState,
   AuditEntry,
   BatteryCode,
   BatteryPointRule,
-  BenefitMaster,
   Business,
   Campaign,
   Dependent,
@@ -17,7 +15,6 @@ import {
   MonthlyGoalRecord,
   PanelUser,
   PointCategory,
-  ProfileMaster,
   PushNotificationItem,
   Redemption,
   SegmentDefinition,
@@ -27,6 +24,9 @@ import {
   TripGoal,
   Warranty,
 } from '../types';
+import { getDefaultBenefitsForUser } from '../domain/masters';
+import { BENEFITS_SEED } from './benefitsSeed';
+import { APP_MODULES_SEED, BENEFIT_REQUESTS_SEED, PROFILES_SEED } from './mastersSeed';
 
 const BATTERY_RULES: BatteryPointRule[] = [
   { codigo: 'FE', nombre: 'Full Equipo', puntosBase: 10, factor: 1, actualizadoEn: '2026-10-01' },
@@ -103,74 +103,25 @@ const LEVELS: LevelRule[] = [
   },
 ];
 
-const APP_MODULES: AppModuleMaster[] = [
-  { id: 'mod-inicio', codigo: 'inicio', nombre: 'Inicio y saldo', descripcion: 'Resumen de puntos, categoría y notificaciones.', categoria: 'Principal', activo: true },
-  { id: 'mod-garantias', codigo: 'garantias', nombre: 'Registro de garantías', descripcion: 'Escaneo y activación de garantías por serie.', categoria: 'Operación', activo: true },
-  { id: 'mod-mant', codigo: 'mantenimientos', nombre: 'Mantenimientos', descripcion: 'Bitácora de revisiones y servicios preventivos.', categoria: 'Operación', activo: true },
-  { id: 'mod-catalogo', codigo: 'catalogo', nombre: 'Catálogo de premios', descripcion: 'Consulta y canje con el proveedor externo.', categoria: 'Beneficios', activo: true },
-  { id: 'mod-aceleradores', codigo: 'aceleradores', nombre: 'Aceleradores vigentes', descripcion: 'Promociones y multiplicadores de temporada.', categoria: 'Programa', activo: true },
-  { id: 'mod-capacitacion', codigo: 'capacitaciones', nombre: 'Capacitaciones', descripcion: 'Videos mensuales, examen y certificado digital.', categoria: 'Programa', activo: true },
-  { id: 'mod-viajes', codigo: 'viajes', nombre: 'Avance de viajes', descripcion: 'Tablero anual de metas y sobrecumplimiento.', categoria: 'Clientes', activo: true },
-  { id: 'mod-metas', codigo: 'metas', nombre: 'Metas comerciales', descripcion: 'Seguimiento mensual de unidades y activaciones.', categoria: 'Clientes', activo: true },
-];
-
-const PROFILES: ProfileMaster[] = [
-  {
-    id: 'perf-dep-est',
-    nombre: 'Dependiente estándar',
-    segmento: 'Dependientes',
-    descripcion: 'Acceso operativo a registro de garantías, catálogo y capacitación.',
-    modulosIds: ['mod-inicio', 'mod-garantias', 'mod-mant', 'mod-catalogo', 'mod-aceleradores', 'mod-capacitacion'],
-    activo: true,
-  },
-  {
-    id: 'perf-sub-pro',
-    nombre: 'Subdistribuidor activo',
-    segmento: 'Dependientes',
-    descripcion: 'Incluye registro ampliado, aceleradores especiales y metas propias.',
-    modulosIds: ['mod-inicio', 'mod-garantias', 'mod-mant', 'mod-catalogo', 'mod-aceleradores', 'mod-capacitacion', 'mod-metas'],
-    activo: true,
-  },
-  {
-    id: 'perf-cli-std',
-    nombre: 'Cliente comercial',
-    segmento: 'Clientes',
-    descripcion: 'Vista ejecutiva de metas comerciales y seguimiento de tiendas.',
-    modulosIds: ['mod-inicio', 'mod-metas', 'mod-capacitacion'],
-    activo: true,
-  },
-  {
-    id: 'perf-cli-vip',
-    nombre: 'Cliente estratégico',
-    segmento: 'Clientes',
-    descripcion: 'Acceso completo incluyendo tablero de viajes y campañas exclusivas.',
-    modulosIds: ['mod-inicio', 'mod-metas', 'mod-viajes', 'mod-aceleradores', 'mod-capacitacion'],
-    activo: true,
-  },
-];
-
-const BENEFITS: BenefitMaster[] = [
-  { id: 'ben-1', nombre: 'Acceso a catálogo de premios', categoria: 'Premios', nivelMinimo: 'bronce', perfilesIds: ['perf-dep-est', 'perf-sub-pro'], descripcion: 'Canje permanente con entrega a domicilio.', activo: true },
-  { id: 'ben-2', nombre: 'Certificado técnico mensual', categoria: 'Capacitación', nivelMinimo: 'bronce', perfilesIds: ['perf-dep-est', 'perf-sub-pro', 'perf-cli-std', 'perf-cli-vip'], descripcion: 'Diploma digital avalado tras aprobar el examen.', activo: true },
-  { id: 'ben-3', nombre: 'Bono multiplicador trimestral', categoria: 'Comercial', nivelMinimo: 'plata', perfilesIds: ['perf-dep-est', 'perf-sub-pro'], descripcion: 'Acceso anticipado a aceleradores de línea pesada.', activo: true },
-  { id: 'ben-4', nombre: 'Soporte técnico prioritario', categoria: 'Soporte', nivelMinimo: 'oro', perfilesIds: ['perf-sub-pro', 'perf-cli-std', 'perf-cli-vip'], descripcion: 'Canal directo para revisión de garantías en 24 horas.', activo: true },
-  { id: 'ben-5', nombre: 'Cupo a convención anual', categoria: 'Reconocimiento', nivelMinimo: 'diamante', perfilesIds: ['perf-cli-vip'], descripcion: 'Invitación para gerencia y mejor vendedor de la red.', activo: true },
-  { id: 'ben-6', nombre: 'Kit de exhibición de marca', categoria: 'Comercial', nivelMinimo: 'plata', perfilesIds: ['perf-cli-std', 'perf-cli-vip'], descripcion: 'Material POP renovado semestralmente.', activo: true },
-];
+const PROFILE_BY_BUSINESS_TYPE: Record<TipoNegocio, string> = {
+  Distribuidor: 'perf-distribuidor',
+  Mayorista: 'perf-mayorista',
+  Detallista: 'perf-detallista',
+};
 
 const BUSINESSES: Business[] = [
-  { id: 'neg-01', nombre: 'ElectroAuto Sierra Norte', ciudad: 'Quito', provincia: 'Pichincha', tiendas: 5, tipo: 'Distribuidor', nivelId: 'diamante', perfilId: 'perf-cli-vip', puntosProyectados: 68400, metaAnualUnidades: 2662, comprasActuales: 2790, estado: 'Activo', contacto: 'Esteban Alarcón', correo: 'contacto@sierra-demo.ec' },
-  { id: 'neg-02', nombre: 'Centro Motriz del Pacífico', ciudad: 'Guayaquil', provincia: 'Guayas', tiendas: 6, tipo: 'Distribuidor', nivelId: 'diamante', perfilId: 'perf-cli-vip', puntosProyectados: 74200, metaAnualUnidades: 2662, comprasActuales: 2884, estado: 'Activo', contacto: 'Marcela Zambrano', correo: 'contacto@pacifico-demo.ec' },
-  { id: 'neg-03', nombre: 'Autorepuestos Austro Sur', ciudad: 'Cuenca', provincia: 'Azuay', tiendas: 4, tipo: 'Distribuidor', nivelId: 'oro', perfilId: 'perf-cli-vip', puntosProyectados: 51200, metaAnualUnidades: 2420, comprasActuales: 2495, estado: 'Activo', contacto: 'Diego Ordóñez', correo: 'contacto@austro-demo.ec' },
-  { id: 'neg-04', nombre: 'Energía Central Tungurahua', ciudad: 'Ambato', provincia: 'Tungurahua', tiendas: 3, tipo: 'Mayorista', nivelId: 'oro', perfilId: 'perf-cli-std', puntosProyectados: 42800, metaAnualUnidades: 2420, comprasActuales: 2380, estado: 'Activo', contacto: 'Patricia Naranjo', correo: 'contacto@central-demo.ec' },
-  { id: 'neg-05', nombre: 'Red Baterías Manabí', ciudad: 'Manta', provincia: 'Manabí', tiendas: 3, tipo: 'Mayorista', nivelId: 'plata', perfilId: 'perf-cli-std', puntosProyectados: 36500, metaAnualUnidades: 2200, comprasActuales: 2245, estado: 'Activo', contacto: 'Héctor Loor', correo: 'contacto@manabi-demo.ec' },
-  { id: 'neg-06', nombre: 'Potencia Orense Comercial', ciudad: 'Machala', provincia: 'El Oro', tiendas: 2, tipo: 'Mayorista', nivelId: 'plata', perfilId: 'perf-cli-std', puntosProyectados: 29400, metaAnualUnidades: 2200, comprasActuales: 2110, estado: 'Activo', contacto: 'Ximena Feijoo', correo: 'contacto@orense-demo.ec' },
-  { id: 'neg-07', nombre: 'Servicio Eléctrico Lojano', ciudad: 'Loja', provincia: 'Loja', tiendas: 2, tipo: 'Detallista', nivelId: 'bronce', perfilId: 'perf-cli-std', puntosProyectados: 18600, metaAnualUnidades: 2000, comprasActuales: 1840, estado: 'Activo', contacto: 'Ramiro Aguirre', correo: 'contacto@lojano-demo.ec' },
-  { id: 'neg-08', nombre: 'Taller y Arranque Tsáchila', ciudad: 'Santo Domingo', provincia: 'Santo Domingo', tiendas: 2, tipo: 'Detallista', nivelId: 'plata', perfilId: 'perf-cli-std', puntosProyectados: 25100, metaAnualUnidades: 2200, comprasActuales: 2190, estado: 'Activo', contacto: 'Gina Vélez', correo: 'contacto@tsachila-demo.ec' },
-  { id: 'neg-09', nombre: 'Batericentro Chimborazo', ciudad: 'Riobamba', provincia: 'Chimborazo', tiendas: 2, tipo: 'Detallista', nivelId: 'bronce', perfilId: 'perf-cli-std', puntosProyectados: 16200, metaAnualUnidades: 2000, comprasActuales: 1690, estado: 'Activo', contacto: 'Milton Haro', correo: 'contacto@chimborazo-demo.ec' },
-  { id: 'neg-10', nombre: 'Comercial Imbabura Motor', ciudad: 'Ibarra', provincia: 'Imbabura', tiendas: 2, tipo: 'Mayorista', nivelId: 'oro', perfilId: 'perf-cli-vip', puntosProyectados: 39800, metaAnualUnidades: 2420, comprasActuales: 2460, estado: 'Activo', contacto: 'Verónica Yépez', correo: 'contacto@imbabura-demo.ec' },
-  { id: 'neg-11', nombre: 'Autoservicio Valle Verde', ciudad: 'Portoviejo', provincia: 'Manabí', tiendas: 1, tipo: 'Detallista', nivelId: 'bronce', perfilId: 'perf-cli-std', puntosProyectados: 14100, metaAnualUnidades: 2000, comprasActuales: 1510, estado: 'Activo', contacto: 'Jorge Cevallos', correo: 'contacto@valleverde-demo.ec' },
-  { id: 'neg-12', nombre: 'Cotopaxi Carga Rápida', ciudad: 'Latacunga', provincia: 'Cotopaxi', tiendas: 2, tipo: 'Detallista', nivelId: 'plata', perfilId: 'perf-cli-std', puntosProyectados: 23700, metaAnualUnidades: 2200, comprasActuales: 2080, estado: 'Activo', contacto: 'Sofía Vizuete', correo: 'contacto@cotopaxi-demo.ec' },
+  { id: 'neg-01', nombre: 'ElectroAuto Sierra Norte', ciudad: 'Quito', provincia: 'Pichincha', tiendas: 5, tipo: 'Distribuidor', nivelId: 'diamante', perfilId: PROFILE_BY_BUSINESS_TYPE.Distribuidor, puntosProyectados: 68400, metaAnualUnidades: 2662, comprasActuales: 2790, estado: 'Activo', contacto: 'Esteban Alarcón', correo: 'contacto@sierra-demo.ec' },
+  { id: 'neg-02', nombre: 'Centro Motriz del Pacífico', ciudad: 'Guayaquil', provincia: 'Guayas', tiendas: 6, tipo: 'Distribuidor', nivelId: 'diamante', perfilId: PROFILE_BY_BUSINESS_TYPE.Distribuidor, puntosProyectados: 74200, metaAnualUnidades: 2662, comprasActuales: 2884, estado: 'Activo', contacto: 'Marcela Zambrano', correo: 'contacto@pacifico-demo.ec' },
+  { id: 'neg-03', nombre: 'Autorepuestos Austro Sur', ciudad: 'Cuenca', provincia: 'Azuay', tiendas: 4, tipo: 'Distribuidor', nivelId: 'oro', perfilId: PROFILE_BY_BUSINESS_TYPE.Distribuidor, puntosProyectados: 51200, metaAnualUnidades: 2420, comprasActuales: 2495, estado: 'Activo', contacto: 'Diego Ordóñez', correo: 'contacto@austro-demo.ec' },
+  { id: 'neg-04', nombre: 'Energía Central Tungurahua', ciudad: 'Ambato', provincia: 'Tungurahua', tiendas: 3, tipo: 'Mayorista', nivelId: 'oro', perfilId: PROFILE_BY_BUSINESS_TYPE.Mayorista, puntosProyectados: 42800, metaAnualUnidades: 2420, comprasActuales: 2380, estado: 'Activo', contacto: 'Patricia Naranjo', correo: 'contacto@central-demo.ec' },
+  { id: 'neg-05', nombre: 'Red Baterías Manabí', ciudad: 'Manta', provincia: 'Manabí', tiendas: 3, tipo: 'Mayorista', nivelId: 'plata', perfilId: PROFILE_BY_BUSINESS_TYPE.Mayorista, puntosProyectados: 36500, metaAnualUnidades: 2200, comprasActuales: 2245, estado: 'Activo', contacto: 'Héctor Loor', correo: 'contacto@manabi-demo.ec' },
+  { id: 'neg-06', nombre: 'Potencia Orense Comercial', ciudad: 'Machala', provincia: 'El Oro', tiendas: 2, tipo: 'Mayorista', nivelId: 'plata', perfilId: PROFILE_BY_BUSINESS_TYPE.Mayorista, puntosProyectados: 29400, metaAnualUnidades: 2200, comprasActuales: 2110, estado: 'Activo', contacto: 'Ximena Feijoo', correo: 'contacto@orense-demo.ec' },
+  { id: 'neg-07', nombre: 'Servicio Eléctrico Lojano', ciudad: 'Loja', provincia: 'Loja', tiendas: 2, tipo: 'Detallista', nivelId: 'bronce', perfilId: PROFILE_BY_BUSINESS_TYPE.Detallista, puntosProyectados: 18600, metaAnualUnidades: 2000, comprasActuales: 1840, estado: 'Activo', contacto: 'Ramiro Aguirre', correo: 'contacto@lojano-demo.ec' },
+  { id: 'neg-08', nombre: 'Taller y Arranque Tsáchila', ciudad: 'Santo Domingo', provincia: 'Santo Domingo', tiendas: 2, tipo: 'Detallista', nivelId: 'plata', perfilId: PROFILE_BY_BUSINESS_TYPE.Detallista, puntosProyectados: 25100, metaAnualUnidades: 2200, comprasActuales: 2190, estado: 'Activo', contacto: 'Gina Vélez', correo: 'contacto@tsachila-demo.ec' },
+  { id: 'neg-09', nombre: 'Batericentro Chimborazo', ciudad: 'Riobamba', provincia: 'Chimborazo', tiendas: 2, tipo: 'Detallista', nivelId: 'bronce', perfilId: PROFILE_BY_BUSINESS_TYPE.Detallista, puntosProyectados: 16200, metaAnualUnidades: 2000, comprasActuales: 1690, estado: 'Activo', contacto: 'Milton Haro', correo: 'contacto@chimborazo-demo.ec' },
+  { id: 'neg-10', nombre: 'Comercial Imbabura Motor', ciudad: 'Ibarra', provincia: 'Imbabura', tiendas: 2, tipo: 'Mayorista', nivelId: 'oro', perfilId: PROFILE_BY_BUSINESS_TYPE.Mayorista, puntosProyectados: 39800, metaAnualUnidades: 2420, comprasActuales: 2460, estado: 'Activo', contacto: 'Verónica Yépez', correo: 'contacto@imbabura-demo.ec' },
+  { id: 'neg-11', nombre: 'Autoservicio Valle Verde', ciudad: 'Portoviejo', provincia: 'Manabí', tiendas: 1, tipo: 'Detallista', nivelId: 'bronce', perfilId: PROFILE_BY_BUSINESS_TYPE.Detallista, puntosProyectados: 14100, metaAnualUnidades: 2000, comprasActuales: 1510, estado: 'Activo', contacto: 'Jorge Cevallos', correo: 'contacto@valleverde-demo.ec' },
+  { id: 'neg-12', nombre: 'Cotopaxi Carga Rápida', ciudad: 'Latacunga', provincia: 'Cotopaxi', tiendas: 2, tipo: 'Detallista', nivelId: 'plata', perfilId: PROFILE_BY_BUSINESS_TYPE.Detallista, puntosProyectados: 23700, metaAnualUnidades: 2200, comprasActuales: 2080, estado: 'Activo', contacto: 'Sofía Vizuete', correo: 'contacto@cotopaxi-demo.ec' },
 ];
 
 const FIRST_NAMES = [
@@ -220,6 +171,13 @@ function buildDependents(): Dependent[] {
       ? `2026-09-${String(10 + (i % 15)).padStart(2, '0')}`
       : `2026-12-${String(day).padStart(2, '0')}`;
 
+    const perfilId = isSub ? 'perf-subdistribuidor' : 'perf-dependiente';
+    const defaultBenefits = getDefaultBenefitsForUser(BENEFITS_SEED, perfilId, biz.nivelId);
+    const beneficiosIndividuales =
+      i === 1 || i === 4
+        ? Array.from(new Set([...defaultBenefits, 'ben-27']))
+        : defaultBenefits;
+
     list.push({
       id: `dep-${String(i + 1).padStart(2, '0')}`,
       cedula: `990000${String(1000 + i)}`,
@@ -229,7 +187,7 @@ function buildDependents(): Dependent[] {
       negocioId: biz.id,
       tienda: cityStores[i % cityStores.length],
       tipo: isSub ? 'Subdistribuidor' : 'Dependiente',
-      perfilId: isSub ? 'perf-sub-pro' : 'perf-dep-est',
+      perfilId,
       estado: isPendingSub ? 'Pendiente' : isInactive ? 'Inactivo' : 'Activo',
       saldo: baseSaldo,
       puntosPeriodo: periodo,
@@ -237,7 +195,7 @@ function buildDependents(): Dependent[] {
       ultimoIngreso,
       aceptaPush: i % 5 !== 0,
       aceptaComunicaciones: i % 7 !== 0,
-      beneficiosIndividuales: i % 4 === 0 ? ['ben-1', 'ben-2', 'ben-3'] : ['ben-1', 'ben-2'],
+      beneficiosIndividuales,
     });
   }
   return list;
@@ -491,9 +449,10 @@ export function createSeedState(): AppState {
     monthlyGoals: buildMonthlyGoals(),
     segments: SEGMENTS,
     levels: LEVELS,
-    appModules: APP_MODULES,
-    profiles: PROFILES,
-    benefits: BENEFITS,
+    appModules: APP_MODULES_SEED,
+    profiles: PROFILES_SEED,
+    benefits: BENEFITS_SEED,
+    benefitRequests: BENEFIT_REQUESTS_SEED,
     panelUsers: PANEL_USERS,
     auditLogs: AUDIT_LOGS,
     settings: SETTINGS,
