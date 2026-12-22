@@ -38,7 +38,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'alta-dep',
     title: 'Alta de dependiente',
-    description: 'Registra nuevos participantes manualmente o importa lotes mediante CSV con validación.',
+    description: 'Registra participantes, desbloquea cuentas o importa lotes .csv y .xlsx con validación.',
     module: 'dependientes',
     selector: '[data-tour="btn-nuevo-dependiente"]',
   },
@@ -66,14 +66,14 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'garantia',
     title: 'Anular garantía',
-    description: 'Al anular una garantía vigente o en revisión, el sistema revierte automáticamente sus puntos.',
+    description: 'Anular exige motivo obligatorio (10+ caracteres), revierte puntos y libera la serie.',
     module: 'garantias',
     selector: '[data-tour="garantias-tabla"]',
   },
   {
     id: 'campana',
     title: 'Campañas multicanal',
-    description: 'Administra comunicaciones por correo, SMS y WhatsApp con resultados y control de bajas.',
+    description: 'Administra campañas por evento, mensajes automáticos, plantillas y control de bajas.',
     module: 'comunicaciones',
     selector: '[data-tour="btn-nueva-campana"]',
   },
