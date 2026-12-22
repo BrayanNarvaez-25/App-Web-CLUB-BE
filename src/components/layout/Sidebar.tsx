@@ -83,7 +83,10 @@ export function Sidebar({
 
   const handleMouseLeave = () => {
     clearTimers();
-    closeTimer.current = window.setTimeout(() => setHovered(false), 200);
+    closeTimer.current = window.setTimeout(() => {
+      setHovered(false);
+      setFocusedWithin(false);
+    }, 200);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -97,6 +100,12 @@ export function Sidebar({
 
   const handleSelect = (id: ModuleId) => {
     setActiveModule(id);
+    clearTimers();
+    setHovered(false);
+    setFocusedWithin(false);
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     onCloseMobile();
   };
 
@@ -296,7 +305,11 @@ export function Sidebar({
         data-tour="sidebar"
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        onFocus={() => setFocusedWithin(true)}
+        onFocus={(e) => {
+          if (e.target instanceof HTMLElement && e.target.matches(':focus-visible')) {
+            setFocusedWithin(true);
+          }
+        }}
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
             setFocusedWithin(false);
